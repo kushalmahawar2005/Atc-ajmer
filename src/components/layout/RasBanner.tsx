@@ -5,7 +5,6 @@ import Link from "next/link";
 import { examOrder, examSeries, type ExamKey } from "@/lib/exam-series";
 import { CONTACT } from "@/lib/contact";
 import { EXAM_BANNER_OPEN_EVENT } from "@/lib/exam-banner";
-import { isPromoPopupOpen, PROMO_POPUP_CLOSED_EVENT } from "@/lib/promo-popup";
 
 const DISMISS_KEY = "atcExamBanner2026Closed";
 const OPEN_DELAY_MS = 6000;
@@ -48,18 +47,7 @@ export default function ExamSeriesBanner() {
     } catch {
       // Private mode / blocked storage: just show the banner.
     }
-    let timer = setTimeout(function tryOpen() {
-      // Don't stack on top of the festival offer popup; open shortly after it closes.
-      if (isPromoPopupOpen()) {
-        window.addEventListener(
-          PROMO_POPUP_CLOSED_EVENT,
-          () => {
-            timer = setTimeout(tryOpen, 2500);
-          },
-          { once: true },
-        );
-        return;
-      }
+    const timer = setTimeout(() => {
       if (!openedOnDemand.current) setOpen(true);
     }, OPEN_DELAY_MS);
     return () => clearTimeout(timer);

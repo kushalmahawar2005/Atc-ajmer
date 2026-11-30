@@ -22,6 +22,24 @@ export async function quizPdf(quiz: {
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
   });
+  // Faint centered ATC logo behind the content of every page.
+  const watermarkPath = path.join(
+    process.cwd(),
+    "public/images/atc-watermark.png",
+  );
+  const drawWatermark = () => {
+    const { x, y } = doc;
+    const { width, height } = doc.page;
+    const w = width * 0.6;
+    const h = w * (790 / 870); // logo aspect ratio
+    doc.save().opacity(0.08);
+    doc.image(watermarkPath, (width - w) / 2, (height - h) / 2, { width: w });
+    doc.restore();
+    doc.x = x;
+    doc.y = y;
+  };
+  drawWatermark();
+  doc.on("pageAdded", drawWatermark);
   doc.fontSize(11).fillColor("#00374c").text("ATC AJMER • DAILY QUIZ");
   doc.moveDown().fontSize(20).text(quiz.title);
   doc

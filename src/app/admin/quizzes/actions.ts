@@ -31,7 +31,7 @@ export async function saveQuiz(
   )
     return {
       error:
-        "Enter a valid date, title, and five questions with four different options, one correct answer and an explanation each.",
+        "Could not save: check the date and title, and that every question has four different options, a correct answer (green) and an explanation.",
     };
   try {
     const data = {

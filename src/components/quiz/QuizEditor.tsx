@@ -26,6 +26,7 @@ export default function QuizEditor({
   onSaved?: () => void;
 }) {
   const [state, action, pending] = useActionState(saveQuiz, {});
+  const [problem, setProblem] = useState<{ index: number; message: string } | null>(null);
   const [questions, setQuestions] = useState<Draft[]>(
     () => quiz?.questions.map((q) => ({ ...q, options: [...q.options] })) ?? Array.from({ length: 5 }, emptyQuestion),
   );
@@ -37,15 +38,45 @@ export default function QuizEditor({
     }
   }, [state, onSaved]);
 
-  const update = (i: number, patch: Partial<Draft>) =>
+  const update = (i: number, patch: Partial<Draft>) => {
     setQuestions((list) => list.map((q, index) => (index === i ? { ...q, ...patch } : q)));
+    setProblem(null);
+  };
+
+  /** First thing stopping a save, in plain words, so the admin knows where to look. */
+  function findProblem(): { index: number; message: string } | null {
+    for (const [i, q] of questions.entries()) {
+      const n = `Q${i + 1}`;
+      if (!q.text.trim()) return { index: i, message: `${n}: question is empty.` };
+      const blank = q.options.findIndex((o) => !o.trim());
+      if (blank >= 0) return { index: i, message: `${n}: option ${LETTERS[blank]} is empty.` };
+      const lower = q.options.map((o) => o.trim().toLowerCase());
+      if (new Set(lower).size < 4) return { index: i, message: `${n}: two options are the same. All four must be different.` };
+      if (q.correct < 0) return { index: i, message: `${n}: correct answer not chosen. Click the A / B / C / D circle of the right option.` };
+      if (!q.explanation.trim()) return { index: i, message: `${n}: explanation is empty.` };
+    }
+    return null;
+  }
 
   const complete = questions.filter(
     (q) => q.text.trim() && q.options.every((o) => o.trim()) && q.correct >= 0 && q.explanation.trim(),
   ).length;
 
   return (
-    <form action={action} className="qz-editor">
+    <form
+      action={action}
+      className="qz-editor"
+      onSubmit={(event) => {
+        const found = findProblem();
+        setProblem(found);
+        if (found) {
+          event.preventDefault();
+          event.currentTarget
+            .querySelectorAll(".qz-card")
+            [found.index]?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }}
+    >
       <input type="hidden" name="id" value={quiz?.id ?? 0} />
 
       <div className="qz-meta">
@@ -72,13 +103,15 @@ export default function QuizEditor({
       </div>
 
       {questions.map((q, i) => (
-        <section className="qz-card" key={i}>
+        <section className={`qz-card${problem?.index === i ? " has-problem" : ""}`} key={i}>
           <header className="qz-card-head">
             <span className="qz-num">Q{i + 1}</span>
             {q.correct >= 0 ? (
               <span className="qz-answer-tag">Answer: {LETTERS[q.correct]}</span>
             ) : (
-              <span className="qz-answer-tag is-missing">Pick the correct option</span>
+              <span className="qz-answer-tag is-missing">
+                <i className="fas fa-hand-pointer" aria-hidden="true" /> Click A / B / C / D to mark the correct answer
+              </span>
             )}
           </header>
 
@@ -139,10 +172,14 @@ export default function QuizEditor({
           <span className="adm-muted">(a future date stays hidden until that day)</span>
         </label>
         <span className="qz-progress">{complete}/5 questions ready</span>
-        {(state.error || state.success) && (
-          <span role="status" className={state.error ? "qz-msg is-error" : "qz-msg is-ok"}>
-            {state.error || state.success}
-          </span>
+        {problem ? (
+          <span role="alert" className="qz-msg is-error">{problem.message}</span>
+        ) : (
+          (state.error || state.success) && (
+            <span role="status" className={state.error ? "qz-msg is-error" : "qz-msg is-ok"}>
+              {state.error || state.success}
+            </span>
+          )
         )}
         <button className="adm-btn adm-btn-primary" disabled={pending}>
           {pending ? "Saving…" : "Save quiz"}

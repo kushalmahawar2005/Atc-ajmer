@@ -6,6 +6,7 @@ import ResourceForm, { type Field } from "@/components/admin/ResourceForm";
 import { db } from "@/db";
 import { banners } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin/auth";
+import { ensureContent } from "@/lib/content/bootstrap";
 import { deleteBanner, saveBanner } from "./actions";
 
 export const metadata: Metadata = { title: "Banners" };
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const fields: Field[] = [
   { name: "title", label: "Title", half: true },
-  { name: "imageUrl", label: "Image URL", placeholder: "/images/slider/ras-mains-upcoming.webp", required: true, half: true },
+  { name: "imageUrl", label: "Banner image", type: "image", placeholder: "/images/slider/ras-mains-upcoming.webp", required: true },
   { name: "linkUrl", label: "Link URL", placeholder: "/courses", half: true },
   { name: "sortOrder", label: "Sort order", type: "number", half: true },
   { name: "active", label: "Active", type: "checkbox" },
@@ -21,6 +22,7 @@ const fields: Field[] = [
 
 export default async function Page() {
   const session = await requireAdmin();
+  await ensureContent();
   const rows = await db.select().from(banners).orderBy(asc(banners.sortOrder));
 
   return (
@@ -64,7 +66,9 @@ export default async function Page() {
                       <>
                         <td className="adm-muted">{row.sortOrder}</td>
                         <td><strong>{row.title ?? "Untitled"}</strong></td>
-                        <td className="adm-muted">{row.imageUrl}</td>
+                        <td>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={row.imageUrl} alt="" style={{ width: 120, height: 48, objectFit: "cover", borderRadius: 6, display: "block" }} /></td>
                         <td className="adm-muted">{row.linkUrl ?? "—"}</td>
                         <td><span className={`adm-badge ${row.active ? "adm-badge-on" : "adm-badge-off"}`}>{row.active ? "Active" : "Hidden"}</span></td>
                       </>

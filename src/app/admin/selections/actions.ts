@@ -14,7 +14,8 @@ function values(formData: FormData) {
     exam: required(formData, "exam"),
     year: int(formData, "year"),
     // Blank rank stays NULL rather than becoming a literal 0.
-    rank: text(formData, "rank") ? int(formData, "rank") : null,
+    rankLabel: text(formData, "rankLabel"),
+    sortOrder: int(formData, "sortOrder"),
     photoUrl: text(formData, "photoUrl"),
   };
 }

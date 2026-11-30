@@ -6,6 +6,7 @@ import ResourceForm, { type Field } from "@/components/admin/ResourceForm";
 import { db } from "@/db";
 import { selections } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin/auth";
+import { ensureContent } from "@/lib/content/bootstrap";
 import { deleteSelection, saveSelection } from "./actions";
 
 export const metadata: Metadata = { title: "Selections" };
@@ -15,13 +16,15 @@ const fields: Field[] = [
   { name: "studentName", label: "Student name", required: true, half: true },
   { name: "exam", label: "Exam", placeholder: "RAS", required: true, half: true },
   { name: "year", label: "Year", type: "number", required: true, half: true },
-  { name: "rank", label: "Rank", type: "number", half: true },
-  { name: "photoUrl", label: "Photo URL", placeholder: "/images/selections/name.jpg" },
+  { name: "rankLabel", label: "Rank shown on site", placeholder: "Rank 47 (SC)", half: true },
+  { name: "sortOrder", label: "Order within year", type: "number", half: true },
+  { name: "photoUrl", label: "Photo", type: "image", placeholder: "/images/selections/name.jpg" },
 ];
 
 export default async function Page() {
   const session = await requireAdmin();
-  const rows = await db.select().from(selections).orderBy(desc(selections.year), asc(selections.rank));
+  await ensureContent();
+  const rows = await db.select().from(selections).orderBy(desc(selections.year), asc(selections.exam), asc(selections.sortOrder), asc(selections.id));
 
   return (
     <AdminShell
@@ -64,7 +67,7 @@ export default async function Page() {
                         <td><strong>{row.studentName}</strong></td>
                         <td className="adm-nowrap">{row.exam}</td>
                         <td>{row.year}</td>
-                        <td>{row.rank ?? "—"}</td>
+                        <td>{row.rankLabel ?? (row.rank ? `Rank ${row.rank}` : "—")}</td>
                       </>
                     }
                   />

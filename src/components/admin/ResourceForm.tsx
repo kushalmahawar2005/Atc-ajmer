@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import UploadInput from "./UploadInput";
 
 export type Field = {
   name: string;
   label: string;
-  type?: "text" | "textarea" | "number" | "checkbox" | "url";
+  type?: "text" | "textarea" | "number" | "checkbox" | "url" | "image" | "file";
   placeholder?: string;
   required?: boolean;
   half?: boolean;
@@ -85,7 +86,15 @@ function FieldInput({ field }: { field: Field }) {
   return (
     <div className="adm-field">
       <label htmlFor={`new-${field.name}`}>{field.label}</label>
-      {field.type === "textarea" ? (
+      {field.type === "image" || field.type === "file" ? (
+        <UploadInput
+          id={`new-${field.name}`}
+          name={field.name}
+          kind={field.type}
+          placeholder={field.placeholder}
+          required={field.required}
+        />
+      ) : field.type === "textarea" ? (
         <textarea
           id={`new-${field.name}`}
           name={field.name}

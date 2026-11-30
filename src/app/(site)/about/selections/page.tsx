@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ToppersFilter from "@/components/pages/ToppersFilter";
-import { examGroups } from "@/lib/selections-data";
+import { getSelectionGroups } from "@/lib/content/site";
 import "@/styles/toppers.css";
 
 export const metadata: Metadata = {
@@ -11,7 +11,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/about/selections" },
 };
 
-export default function SelectionsPage() {
+export const revalidate = 60;
+
+export default async function SelectionsPage() {
+  const examGroups = await getSelectionGroups();
   return (
     <>
       <div className="tg-hero">

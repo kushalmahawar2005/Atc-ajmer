@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import DeleteButton from "./DeleteButton";
+import UploadInput from "./UploadInput";
 import type { Field } from "./ResourceForm";
 
 /**
@@ -114,7 +115,16 @@ function EditField({
   return (
     <div className="adm-field">
       <label htmlFor={inputId}>{field.label}</label>
-      {field.type === "textarea" ? (
+      {field.type === "image" || field.type === "file" ? (
+        <UploadInput
+          id={inputId}
+          name={field.name}
+          kind={field.type}
+          defaultValue={String(value ?? "")}
+          placeholder={field.placeholder}
+          required={field.required}
+        />
+      ) : field.type === "textarea" ? (
         <textarea
           id={inputId}
           name={field.name}

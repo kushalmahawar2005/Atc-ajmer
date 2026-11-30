@@ -3,6 +3,7 @@ import ExamSeriesBanner from "@/components/layout/RasBanner";
 import Footer from "@/components/layout/Footer";
 import Header from "@/components/layout/Header";
 import LanguageProvider from "@/components/layout/LanguageProvider";
+import PageViewTracker from "@/components/layout/PageViewTracker";
 import ServiceWorker from "@/components/layout/ServiceWorker";
 import SocialWidget from "@/components/layout/SocialWidget";
 import RegisterFloat from "@/components/layout/RegisterFloat";
@@ -24,6 +25,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           <RegisterFloat />
           <WhatsAppFloat />
           <ServiceWorker />
+          <PageViewTracker />
           <ExamSeriesBanner />
         </div>
       </EnquireProvider>

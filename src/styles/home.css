@@ -324,7 +324,16 @@ html, body { overflow-x: hidden; }
     overflow: hidden;
 }
 
-.slide.active { opacity: 1; }
+.slide.active { opacity: 1; pointer-events: auto; }
+.slide { pointer-events: none; }
+
+/* Banner with a link set in the admin panel: the whole slide is clickable. */
+.slide-link {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%; height: 100%;
+}
 
 /* Blurred fill of the same image — fills the frame so any aspect ratio looks
    intentional, while the foreground image is shown in full (no cropping). */

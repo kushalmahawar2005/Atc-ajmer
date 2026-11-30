@@ -6,6 +6,7 @@ import ResourceForm, { type Field } from "@/components/admin/ResourceForm";
 import { db } from "@/db";
 import { studyMaterials } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin/auth";
+import { ensureContent } from "@/lib/content/bootstrap";
 import { deleteItem, saveItem } from "./actions";
 
 export const metadata: Metadata = { title: "Study Material" };
@@ -16,12 +17,13 @@ const fields: Field[] = [
   { name: "slug", label: "Slug", placeholder: "ncert-class-6-history", required: true, half: true },
   { name: "category", label: "Category", placeholder: "NCERT", required: true, half: true },
   { name: "language", label: "Language", placeholder: "en", half: true },
-  { name: "fileUrl", label: "File URL", placeholder: "/download/file.pdf" },
+  { name: "fileUrl", label: "PDF file", type: "file", placeholder: "/download/file.pdf" },
   { name: "published", label: "Published", type: "checkbox" },
 ];
 
 export default async function Page() {
   const session = await requireAdmin();
+  await ensureContent();
   const rows = await db.select().from(studyMaterials).orderBy(desc(studyMaterials.createdAt));
 
   return (

@@ -16,7 +16,7 @@ const fields: Field[] = [
   { name: "kind", label: "Group (faculty or student)", placeholder: "student", half: true },
   { name: "role", label: "Role / rank", placeholder: "RAS 2024, Rank 6", half: true },
   { name: "sortOrder", label: "Sort order", type: "number", half: true },
-  { name: "photoUrl", label: "Photo URL", placeholder: "/images/selections/name.jpg" },
+  { name: "photoUrl", label: "Photo", type: "image", placeholder: "/images/selections/name.jpg" },
   { name: "quote", label: "Quote", type: "textarea", required: true },
   { name: "active", label: "Show on the website", type: "checkbox" },
 ];

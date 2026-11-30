@@ -7,16 +7,22 @@ import StatsStrip from "@/components/home/StatsStrip";
 import Testimonials from "@/components/home/Testimonials";
 import ThreeColumnSection from "@/components/home/ThreeColumnSection";
 import StructuredData from "@/components/seo/StructuredData";
+import { getHeroSlides, getNewBatches } from "@/lib/content/site";
 import "@/styles/home.css";
 
-export default function HomePage() {
+// Admin saves refresh this page instantly; the timer also replaces whatever
+// a local build baked in with production data within a minute.
+export const revalidate = 60;
+
+export default async function HomePage() {
+  const [slides, batches] = await Promise.all([getHeroSlides(), getNewBatches()]);
   return (
     <>
       <StructuredData />
       <div className="container home-page">
-        <HeroSlider />
+        <HeroSlider slides={slides} />
         <StatsStrip />
-        <EnrollBanner />
+        <EnrollBanner batches={batches} />
         <AboutSection />
         <CoursesGrid />
         <ThreeColumnSection />

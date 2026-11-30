@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { sliderImages } from "@/lib/home-content";
+import type { Slide } from "@/lib/content/site";
 
 const AUTOPLAY_MS = 5000;
 const SWIPE_THRESHOLD = 40;
 
-export default function HeroSlider() {
+export default function HeroSlider({ slides: sliderImages }: { slides: Slide[] }) {
   const [current, setCurrent] = useState(0);
   const touchStartX = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -17,7 +17,7 @@ export default function HeroSlider() {
       () => setCurrent((index) => (index + 1) % sliderImages.length),
       AUTOPLAY_MS,
     );
-  }, []);
+  }, [sliderImages.length]);
 
   useEffect(() => {
     startAutoplay();
@@ -32,7 +32,7 @@ export default function HeroSlider() {
       setCurrent(((index % sliderImages.length) + sliderImages.length) % sliderImages.length);
       startAutoplay();
     },
-    [startAutoplay],
+    [startAutoplay, sliderImages.length],
   );
 
   return (
@@ -47,23 +47,34 @@ export default function HeroSlider() {
           if (Math.abs(diff) > SWIPE_THRESHOLD) goTo(current + (diff > 0 ? 1 : -1));
         }}
       >
-        {sliderImages.map((slide, index) => (
-          <div
-            key={slide.src}
-            className={`slide${index === current ? " active" : ""}`}
-            style={{ ["--slide-bg" as string]: `url('${slide.src}')` }}
-          >
-            {/* Plain <img>: the slider crops these with object-fit and a blurred
-                background layer, so Next's optimiser buys nothing here. */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
+        {sliderImages.map((slide, index) => {
+          const image = (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={slide.src}
               alt={slide.alt}
               fetchPriority={index === 0 ? "high" : "auto"}
               loading={index === 0 ? "eager" : "lazy"}
             />
+          );
+          return (
+          <div
+            key={`${slide.src}-${index}`}
+            className={`slide${index === current ? " active" : ""}`}
+            style={{ ["--slide-bg" as string]: `url('${slide.src}')` }}
+          >
+            {/* Plain <img>: the slider crops these with object-fit and a blurred
+                background layer, so Next's optimiser buys nothing here. */}
+            {slide.href ? (
+              <a href={slide.href} className="slide-link" tabIndex={index === current ? 0 : -1}>
+                {image}
+              </a>
+            ) : (
+              image
+            )}
           </div>
-        ))}
+          );
+        })}
 
         <button
           className="slider-arrow slider-prev"

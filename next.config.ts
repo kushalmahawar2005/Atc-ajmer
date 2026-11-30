@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
   experimental: {
     // pg is a native-ish driver; keep it external to the server bundle.
     serverActions: { bodySizeLimit: "2mb" },
+    // Admin uploads (PDFs up to 40 MB) pass through proxy.ts, which buffers bodies.
+    proxyClientMaxBodySize: "45mb",
   },
   serverExternalPackages: ["pg", "pdfkit"],
   async redirects() {

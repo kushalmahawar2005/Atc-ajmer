@@ -6,6 +6,7 @@ import ResourceForm, { type Field } from "@/components/admin/ResourceForm";
 import { db } from "@/db";
 import { courses } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin/auth";
+import { ensureContent } from "@/lib/content/bootstrap";
 import { deleteCourse, saveCourse } from "./actions";
 
 export const metadata: Metadata = { title: "Courses" };
@@ -16,7 +17,7 @@ const fields: Field[] = [
   { name: "slug", label: "Slug", placeholder: "ias-foundation", required: true, half: true },
   { name: "titleHi", label: "Title (Hindi)", half: true },
   { name: "category", label: "Category", placeholder: "foundation", half: true },
-  { name: "imageUrl", label: "Image URL", placeholder: "/images/ias-foundation.jpeg", half: true },
+  { name: "imageUrl", label: "Card image", type: "image", placeholder: "/images/ias-foundation.jpeg" },
   { name: "sortOrder", label: "Sort order", type: "number", half: true },
   { name: "summary", label: "Summary", type: "textarea" },
   { name: "summaryHi", label: "Summary (Hindi)", type: "textarea" },
@@ -25,6 +26,7 @@ const fields: Field[] = [
 
 export default async function CoursesPage() {
   const session = await requireAdmin();
+  await ensureContent();
   const rows = await db.select().from(courses).orderBy(asc(courses.sortOrder));
 
   return (

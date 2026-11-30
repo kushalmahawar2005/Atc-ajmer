@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import PageShell, { type Crumb } from "@/components/layout/PageShell";
+import StudyMaterialList from "@/components/pages/StudyMaterialList";
 import { IGNOU_URL, PIB_URL } from "@/lib/navigation";
+
+export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: "Free Study Material for UPSC and RPSC Exams",
@@ -40,7 +43,9 @@ export default function Page() {
                 PIB Prism ↗
             </a>
         </div>
-    </div><br /><br />
+    </div><br />
+          <StudyMaterialList />
+          <br />
 					<div className="content" id="content">
 					<p>
 		   The selection of quality study materials plays a pivotal role in the preparation of civil services exams. With the vastness of the UPSC and state service syllabi, aspirants often find themselves surrounded by unnecessary resources that dilute focus. A well-planned choice of study materials not only saves time but also ensures conceptual clarity and structured preparation.<br /><br />

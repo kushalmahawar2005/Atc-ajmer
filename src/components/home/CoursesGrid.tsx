@@ -1,14 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { homeCourses } from "@/lib/home-content";
+import { getHomeCourses } from "@/lib/content/site";
 
-export default function CoursesGrid() {
+export default async function CoursesGrid() {
+  const homeCourses = await getHomeCourses();
   return (
     <>
       <h2 className="section-title">Explore Our Courses</h2>
       <div className="image-links-grid">
         {homeCourses.map((course) => (
-          <Link href={course.href} key={course.href} className="home-course-link">
+          <Link href={course.href} key={`${course.href}-${course.title}`} className="home-course-link">
             <div className="image-link-item">
               <Image
                 src={course.image}

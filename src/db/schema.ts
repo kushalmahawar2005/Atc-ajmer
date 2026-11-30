@@ -1,5 +1,6 @@
 import {
   boolean,
+  customType,
   jsonb,
   index,
   uniqueIndex,
@@ -169,6 +170,9 @@ export const selections = pgTable(
     exam: varchar("exam", { length: 60 }).notNull(),
     year: integer("year").notNull(),
     photoUrl: varchar("photo_url", { length: 300 }),
+    /** Free-text rank shown on the site, e.g. "Rank 47 (SC)" or "R.Ac.S.". */
+    rankLabel: varchar("rank_label", { length: 60 }),
+    sortOrder: integer("sort_order").default(0).notNull(),
   },
   (t) => [index("selections_exam_year_idx").on(t.exam, t.year)],
 );
@@ -230,3 +234,32 @@ export const siteSettings = pgTable("site_settings", {
   value: text("value").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+/**
+ * Images and PDFs uploaded from the admin panel. Stored in Postgres so they
+ * survive redeploys (the server's file system is replaced on every deploy).
+ */
+export const media = pgTable("media", {
+  id: serial("id").primaryKey(),
+  filename: varchar("filename", { length: 200 }).notNull(),
+  contentType: varchar("content_type", { length: 100 }).notNull(),
+  size: integer("size").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** One row per public page view, for the visitor numbers on the dashboard. */
+export const pageViews = pgTable(
+  "page_views",
+  {
+    id: serial("id").primaryKey(),
+    path: varchar("path", { length: 300 }).notNull(),
+    visitorId: varchar("visitor_id", { length: 64 }).notNull(),
+    referrer: varchar("referrer", { length: 200 }),
+    device: varchar("device", { length: 20 }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("page_views_created_at_idx").on(t.createdAt)],
+);

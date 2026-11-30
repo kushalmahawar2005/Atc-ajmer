@@ -6,6 +6,7 @@ import ResourceForm, { type Field } from "@/components/admin/ResourceForm";
 import { db } from "@/db";
 import { batches } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin/auth";
+import { ensureContent } from "@/lib/content/bootstrap";
 import { deleteBatch, saveBatch } from "./actions";
 
 export const metadata: Metadata = { title: "Batches" };
@@ -21,6 +22,7 @@ const fields: Field[] = [
 
 export default async function Page() {
   const session = await requireAdmin();
+  await ensureContent();
   const rows = await db.select().from(batches).orderBy(asc(batches.sortOrder));
 
   return (

@@ -3,9 +3,9 @@
 import { Fragment } from "react";
 import Link from "next/link";
 import { openExamBanner } from "@/lib/exam-banner";
-import { enrollFeatures, newBatches } from "@/lib/home-content";
+import { enrollFeatures } from "@/lib/home-content";
 
-export default function EnrollBanner() {
+export default function EnrollBanner({ batches: newBatches }: { batches: string[] }) {
   return (
     <div className="enroll-banner">
       <div className="enroll-banner-left">

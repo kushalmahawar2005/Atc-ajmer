@@ -38,7 +38,12 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
       if (!response.ok)
         throw new Error(data.error || "Unable to submit. Please try again.");
       setResult(data);
-      requestAnimationFrame(() => resultRef.current?.focus());
+      // Results replace the form, so bring the score into view at the top
+      // (the student pressed Submit at the very bottom of the page).
+      requestAnimationFrame(() => {
+        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        resultRef.current?.focus({ preventScroll: true });
+      });
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Unable to submit. Please try again.",
@@ -124,6 +129,11 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
             onClick={() => {
               setAnswers(Array(5).fill(null));
               setResult(null);
+              requestAnimationFrame(() =>
+                document
+                  .querySelector(".daily-quiz")
+                  ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+              );
             }}
           >
             Practise again

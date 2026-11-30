@@ -398,3 +398,14 @@
   .qz-row-actions { width: 100%; justify-content: flex-end; }
   .qz-savebar > button { width: 100%; }
 }
+
+/* Keep the score and quiz top clear of the sticky site header when scrolled to. */
+.quiz-result,
+.daily-quiz {
+  scroll-margin-top: calc(var(--header-h, 78px) + 20px);
+}
+@media (max-width: 768px) {
+  .quiz-result,
+  .daily-quiz { scroll-margin-top: calc(var(--header-h-mobile, 68px) + 16px); }
+}
+.quiz-result:focus { outline: none; }

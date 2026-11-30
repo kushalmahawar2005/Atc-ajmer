@@ -66,3 +66,13 @@ export async function saveQuiz(
       "Quiz saved. Published quizzes become available on their date in India.",
   };
 }
+
+export async function deleteQuiz(form: FormData) {
+  await requireAdmin();
+  const id = Number(form.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return;
+  await db.delete(dailyQuizzes).where(eq(dailyQuizzes.id, id));
+  revalidatePath("/admin/quizzes");
+  revalidatePath("/daily-quiz");
+  revalidatePath("/");
+}

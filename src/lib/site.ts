@@ -23,6 +23,8 @@ export const ORGANISATION = {
 export const ROUTES: { path: string; priority: number; changeFrequency: "daily" | "weekly" | "monthly" }[] = [
   { path: "/", priority: 1, changeFrequency: "daily" },
 
+  { path: "/daily-quiz", priority: 0.8, changeFrequency: "daily" },
+
   { path: "/about", priority: 0.8, changeFrequency: "monthly" },
   { path: "/about/director-message", priority: 0.6, changeFrequency: "monthly" },
   { path: "/about/ajmer-centre", priority: 0.6, changeFrequency: "monthly" },

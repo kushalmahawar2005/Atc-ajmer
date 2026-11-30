@@ -1,3 +1,4 @@
+import QuizCard from "@/components/home/QuizCard";
 import AboutSection from "@/components/home/AboutSection";
 import CoursesGrid from "@/components/home/CoursesGrid";
 import EnrollBanner from "@/components/home/EnrollBanner";
@@ -25,6 +26,7 @@ export default async function HomePage() {
         <EnrollBanner batches={batches} />
         <AboutSection />
         <CoursesGrid />
+        <QuizCard />
         <ThreeColumnSection />
         <YoutubeSection />
         <Testimonials />

@@ -106,6 +106,7 @@ export const quickLinks: { label: string; href: string; external?: boolean }[] =
   { label: "UPSC Exam Resources", href: "/content/ias-exam-resources" },
   { label: "RAS Exam Resources", href: "/content/ras-exam-resources" },
   { label: "Our Past Selections", href: "/about/selections" },
+  { label: "Daily Quiz — Questions & Explanations", href: "/daily-quiz" },
   { label: "NCERT Books PDF Download", href: "/content/ncert-pdf-download" },
   {
     label: "Rajasthan Sujas Download",

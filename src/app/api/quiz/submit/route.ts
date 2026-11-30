@@ -13,9 +13,10 @@ export async function POST(request: Request) {
   }
   if (!body || !Number.isInteger(body.id) || body.id < 1)
     return Response.json({ error: "Invalid quiz." }, { status: 400 });
-  // Honeypot: bots fill hidden fields, humans never see them.
-  if (typeof body.website === "string" && body.website.trim())
-    return Response.json({ error: "Invalid submission." }, { status: 400 });
+  // Honeypot: bots fill hidden fields. Browser autofill can too, so a filled
+  // honeypot never blocks the student; it only keeps the row out of the
+  // leads list (see `suspect` below).
+  const suspect = typeof body.website === "string" && body.website.trim().length > 0;
   const contact = validateContact(body.contact);
   if (!contact)
     return Response.json(
@@ -46,20 +47,22 @@ export async function POST(request: Request) {
         { status: 400 },
       );
     }
-    try {
-      await db.insert(quizAttempts).values({
-        quizId: quiz.id,
-        quizDate: quiz.quizDate,
-        quizTitle: quiz.title,
-        name: contact.name,
-        phone: contact.phone,
-        email: contact.email,
-        correct: result.correct,
-        attempted: result.attempted,
-      });
-    } catch (error) {
-      // The lead is worth less than the attempt: show the score either way.
-      console.error("Quiz attempt insert failed:", error);
+    if (!suspect) {
+      try {
+        await db.insert(quizAttempts).values({
+          quizId: quiz.id,
+          quizDate: quiz.quizDate,
+          quizTitle: quiz.title,
+          name: contact.name,
+          phone: contact.phone,
+          email: contact.email,
+          correct: result.correct,
+          attempted: result.attempted,
+        });
+      } catch (error) {
+        // The lead is worth less than the attempt: show the score either way.
+        console.error("Quiz attempt insert failed:", error);
+      }
     }
     return Response.json(result, {
       headers: { "Cache-Control": "no-store" },

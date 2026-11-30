@@ -228,9 +228,14 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
               Leave this empty
               <input
                 type="text"
-                name="website"
+                // A name and label browsers can't map to any autofill field;
+                // "website" got auto-filled by Chrome and blocked real people.
+                name="hp_q7x"
+                id="hp_q7x"
                 tabIndex={-1}
-                autoComplete="off"
+                autoComplete="new-password"
+                data-lpignore="true"
+                data-1p-ignore
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
               />

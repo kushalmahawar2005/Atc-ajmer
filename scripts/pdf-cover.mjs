@@ -39,7 +39,7 @@ page.drawImage(img, { x: (W - lw) / 2, y, width: lw, height: lh });
 
 // Institute name
 y -= 52; center("ATC AJMER", bold, 34, y, navy);
-y -= 22; center("RAS  |  IAS  |  Rajasthan Competitive Exams", reg, 12, y, grey);
+y -= 22; center("IAS  |  RAS", reg, 12, y, grey);
 y -= 28; page.drawRectangle({ x: W/2 - 60, y, width: 120, height: 2.5, color: orange });
 
 // Document title

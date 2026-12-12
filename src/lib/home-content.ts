@@ -11,12 +11,12 @@ import { PIB_URL } from "./navigation";
 
 export const sliderImages = [
   {
-    src: "/images/slider/ras-mains-upcoming.webp",
-    alt: "RAS Mains upcoming batch starting 10 December 2026",
+    src: "/images/slider/ras-mains-test-series.webp",
+    alt: "RAS Mains Test Series, 16 tests, starting Tuesday 22 December 2026",
   },
   {
-    src: "/images/slider/ras-foundation-upcoming.webp",
-    alt: "RAS Foundation upcoming batch starting 10 December 2026",
+    src: "/images/slider/upsc-prelims-cracker.webp",
+    alt: "UPSC Prelims Cracker IAS Prelims Test Series, 60 tests, starting 18 January 2027",
   },
   {
     src: "/images/slider/ras-results.webp",
@@ -34,6 +34,8 @@ export const stats = [
 export const newBatches = [
   "RAS Mains - 10 December 2026",
   "RAS Foundation - 10 December 2026",
+  "RAS Mains Test Series - 22 December 2026",
+  "IAS Prelims Test Series - 18 January 2027",
 ];
 
 export const enrollFeatures = [

@@ -28,6 +28,18 @@ const edits = [
     title: "IAS Mains Online Test Series",
     set: { title: "IAS Prelims Offline Test Series", groupLabel: IAS_TEST_GROUP },
   },
+  // Client, 12 Dec 2026: Prelims above Mains, with dates and fees.
+  {
+    courseSlug: "ias-test-series",
+    title: "IAS Prelims Offline Test Series",
+    set: { description: "Date of Commencement : 18 January 2027", fees: 5999, feeNote: null, sortOrder: 1 },
+  },
+  { courseSlug: "ias-test-series", title: "IAS Mains Offline Test Series", set: { sortOrder: 2 } },
+  {
+    courseSlug: "ras-test-series",
+    title: "RAS Mains Test Series",
+    set: { description: "Date of Commencement : Tuesday, 22 December 2026", fees: 3999, feeNote: null },
+  },
   // Keep the online group after the three offline RAS boxes.
   { courseSlug: "ras-foundation", title: "RAS Foundation - Online", set: { sortOrder: 4 } },
   { courseSlug: "ras-foundation", title: "RAS Prelims Live from Classroom", set: { sortOrder: 5 } },
@@ -70,7 +82,8 @@ const additions: (typeof coursePlans.$inferInsert)[] = [
     courseSlug: "ras-test-series",
     groupLabel: "RAS Prelims / Mains Test Series",
     title: "RAS Mains Test Series",
-    description: AVAILABLE_SOON_RAS,
+    description: "Date of Commencement : Tuesday, 22 December 2026",
+    fees: 3999,
     feeNote: null,
     sortOrder: 2,
   },

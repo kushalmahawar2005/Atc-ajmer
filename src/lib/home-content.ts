@@ -35,7 +35,7 @@ export const newBatches = [
   "RAS Mains - 10 December 2026",
   "RAS Foundation - 10 December 2026",
   "RAS Mains Test Series - 22 December 2026",
-  "IAS Prelims Test Series - 18 January 2027",
+  "IAS (UPSC) Prelims Test Series - 18 January 2027",
 ];
 
 export const enrollFeatures = [

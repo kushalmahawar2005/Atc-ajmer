@@ -82,18 +82,18 @@ const rows = [
     "oneTimePayment": null,
     "feeNote": null,
     "mode": null,
-    "sortOrder": 1
+    "sortOrder": 2
   },
   {
     "courseSlug": "ias-test-series",
     "groupLabel": "IAS Prelims / Mains Offline Test Series",
     "title": "IAS Prelims Offline Test Series",
-    "description": "Test Series will be available soon",
-    "fees": null,
+    "description": "Date of Commencement : 18 January 2027",
+    "fees": 5999,
     "oneTimePayment": null,
     "feeNote": null,
     "mode": null,
-    "sortOrder": 2
+    "sortOrder": 1
   },
   {
     "courseSlug": "ras-test-series",
@@ -110,8 +110,8 @@ const rows = [
     "courseSlug": "ras-test-series",
     "groupLabel": "RAS Prelims / Mains Test Series",
     "title": "RAS Mains Test Series",
-    "description": "Test Series will be available soon",
-    "fees": null,
+    "description": "Date of Commencement : Tuesday, 22 December 2026",
+    "fees": 3999,
     "oneTimePayment": null,
     "feeNote": null,
     "mode": null,

@@ -7,6 +7,19 @@ export default function SocialWidget() {
   const [open, setOpen] = useState(false);
   const widgetRef = useRef<HTMLDivElement>(null);
 
+  // Show the links already open when a visitor arrives. On phones the open
+  // panel covers content, so it tucks away again after 5 seconds.
+  useEffect(() => {
+    const openTimer = setTimeout(() => setOpen(true), 400);
+    const closeTimer = window.matchMedia("(max-width: 768px)").matches
+      ? setTimeout(() => setOpen(false), 5400)
+      : undefined;
+    return () => {
+      clearTimeout(openTimer);
+      clearTimeout(closeTimer);
+    };
+  }, []);
+
   useEffect(() => {
     if (!open) return;
 

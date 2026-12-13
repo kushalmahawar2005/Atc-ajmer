@@ -43,7 +43,7 @@ export default async function CoursePlans({ slug }: { slug: string }) {
                   )}
                   {plan.fees !== null && (
                     <>
-                      <b>Fees : Rs {INR.format(plan.fees)} </b>
+                      <b>Fees : Rs {INR.format(plan.fees)}/-</b>
                       <br />
                     </>
                   )}

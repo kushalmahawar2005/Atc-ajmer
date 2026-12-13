@@ -6,6 +6,7 @@ import LanguageProvider from "@/components/layout/LanguageProvider";
 import PageViewTracker from "@/components/layout/PageViewTracker";
 import ServiceWorker from "@/components/layout/ServiceWorker";
 import SocialWidget from "@/components/layout/SocialWidget";
+import QuizFloat from "@/components/layout/QuizFloat";
 import RegisterFloat from "@/components/layout/RegisterFloat";
 import WhatsAppFloat from "@/components/layout/WhatsAppFloat";
 import "@/styles/site.css";
@@ -22,6 +23,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
           {children}
           <Footer />
           <SocialWidget />
+          <QuizFloat />
           <RegisterFloat />
           <WhatsAppFloat />
           <ServiceWorker />

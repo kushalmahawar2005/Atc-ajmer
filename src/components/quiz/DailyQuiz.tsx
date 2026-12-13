@@ -8,6 +8,15 @@ type Quiz = {
   version: string;
   questions: PublicQuestion[];
 };
+function scoreMessage(correct: number, total: number) {
+  const ratio = correct / total;
+  if (ratio === 1) return "Perfect score! Outstanding.";
+  if (ratio >= 0.8) return "Excellent work!";
+  if (ratio >= 0.6) return "Good job, keep it up!";
+  if (ratio >= 0.4) return "Nice try, you're getting there.";
+  return "Keep practising, you'll improve.";
+}
+
 export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
   const [answers, setAnswers] = useState<(number | null)[]>(
     Array(5).fill(null),
@@ -17,9 +26,31 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
   const [error, setError] = useState("");
   const [contact, setContact] = useState({ name: "", phone: "", email: "" });
   const [website, setWebsite] = useState("");
+  // One question per screen; the step after the last question holds the
+  // contact details and the submit button.
+  const [step, setStep] = useState(0);
   const resultRef = useRef<HTMLDivElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const total = quiz.questions.length;
+  const answeredCount = answers.filter((a) => a !== null).length;
+
+  function goTo(next: number) {
+    setStep(Math.max(0, Math.min(total, next)));
+    // Keep the question card in view when the student is scrolled past it.
+    requestAnimationFrame(() => {
+      const form = formRef.current;
+      if (form && form.getBoundingClientRect().top < 0)
+        form.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // Enter on a question screen moves on; only the details screen submits.
+    if (step < total) {
+      goTo(step + 1);
+      return;
+    }
     setPending(true);
     setError("");
     try {
@@ -41,7 +72,10 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
       // Results replace the form, so bring the score into view at the top
       // (the student pressed Submit at the very bottom of the page).
       requestAnimationFrame(() => {
-        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        resultRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
         resultRef.current?.focus({ preventScroll: true });
       });
     } catch (e) {
@@ -55,15 +89,12 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
   return (
     <div className="daily-quiz">
       <p className="quiz-date">
-        {new Date(`${quiz.quizDate}T00:00:00Z`).toLocaleDateString(
-          "en-IN",
-          {
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-            timeZone: "UTC",
-          },
-        )}{" "}
+        {new Date(`${quiz.quizDate}T00:00:00Z`).toLocaleDateString("en-IN", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        })}{" "}
         · 5 questions
       </p>
       <h2>{quiz.title}</h2>
@@ -78,183 +109,330 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
           className="quiz-result"
           aria-label="Quiz results"
         >
-          <h3>Your score: {result.correct} / 5</h3>
+          <div className="quiz-score">
+            <div
+              className="quiz-ring"
+              style={
+                {
+                  "--pct": `${(result.correct / total) * 100}%`,
+                } as React.CSSProperties
+              }
+              aria-hidden="true"
+            >
+              <span>
+                <b>{result.correct}</b>/{total}
+              </span>
+            </div>
+            <div className="quiz-score-text">
+              <p className="quiz-score-kicker">Your score</p>
+              <h3>{scoreMessage(result.correct, total)}</h3>
+              <p>
+                You got {result.correct} of {total} right
+                {result.skipped > 0 && `, skipped ${result.skipped}`}. Review
+                the answers and explanations below.
+              </p>
+            </div>
+          </div>
           <div className="quiz-stats">
-            <span>
-              Correct <b>{result.correct}</b>
+            <span className="is-correct">
+              <i className="fas fa-circle-check" aria-hidden="true" />
+              <b>{result.correct}</b> Correct
             </span>
-            <span>
-              Incorrect <b>{result.incorrect}</b>
+            <span className="is-incorrect">
+              <i className="fas fa-circle-xmark" aria-hidden="true" />
+              <b>{result.incorrect}</b> Incorrect
             </span>
-            <span>
-              Skipped <b>{result.skipped}</b>
+            <span className="is-skipped">
+              <i className="fas fa-circle-minus" aria-hidden="true" />
+              <b>{result.skipped}</b> Skipped
             </span>
-            <span>
-              Accuracy <b>{result.accuracy}%</b>
+            <span className="is-accuracy">
+              <i className="fas fa-bullseye" aria-hidden="true" />
+              <b>{result.accuracy}%</b> Accuracy
             </span>
           </div>
-          {result.questions.map((q, i) => (
-            <section className="quiz-question" key={i}>
-              <h3>
-                {i + 1}. {q.text}
-              </h3>
-              <p
-                className={
-                  q.selected === q.correct ? "quiz-correct" : "quiz-incorrect"
-                }
-              >
-                {q.selected === null
-                  ? "Skipped"
-                  : q.selected === q.correct
-                    ? "Correct"
-                    : "Incorrect"}{" "}
-                · Your answer:{" "}
-                {q.selected === null
-                  ? "Not attempted"
-                  : `${"ABCD"[q.selected]}. ${q.options[q.selected]}`}
-              </p>
-              <p>
-                <strong>
-                  Correct answer: {"ABCD"[q.correct]}. {q.options[q.correct]}
-                </strong>
-              </p>
-              <p className="quiz-explanation">{q.explanation}</p>
-            </section>
-          ))}
-          <a className="quiz-button" href={`/api/quiz/${quiz.id}/pdf`}>
-            Download questions, answers & explanations (PDF)
-          </a>
-          <button
-            className="quiz-button quiz-secondary"
-            onClick={() => {
-              setAnswers(Array(5).fill(null));
-              setResult(null);
-              requestAnimationFrame(() =>
-                document
-                  .querySelector(".daily-quiz")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-              );
-            }}
-          >
-            Practise again
-          </button>
+          <div className="quiz-actions">
+            <a className="quiz-button" href={`/api/quiz/${quiz.id}/pdf`}>
+              <i className="fas fa-file-arrow-down" aria-hidden="true" />{" "}
+              Download PDF
+            </a>
+            <button
+              type="button"
+              className="quiz-button quiz-secondary"
+              onClick={() => {
+                setAnswers(Array(5).fill(null));
+                setResult(null);
+                setStep(0);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector(".daily-quiz")
+                    ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                );
+              }}
+            >
+              <i className="fas fa-rotate-right" aria-hidden="true" /> Practise
+              again
+            </button>
+          </div>
+          <h3 className="quiz-review-title">Answer review</h3>
+          {result.questions.map((q, i) => {
+            const status =
+              q.selected === null
+                ? "skipped"
+                : q.selected === q.correct
+                  ? "correct"
+                  : "incorrect";
+            return (
+              <section className={`quiz-review is-${status}`} key={i}>
+                <header>
+                  <span className="quiz-review-num">Q{i + 1}</span>
+                  <span className={`quiz-pill is-${status}`}>
+                    {status === "correct"
+                      ? "Correct"
+                      : status === "incorrect"
+                        ? "Incorrect"
+                        : "Skipped"}
+                  </span>
+                </header>
+                <h4>{q.text}</h4>
+                <ul className="quiz-review-options">
+                  {q.options.map((option, j) => {
+                    const mark =
+                      j === q.correct
+                        ? "is-answer"
+                        : j === q.selected
+                          ? "is-wrong"
+                          : "";
+                    return (
+                      <li key={j} className={mark}>
+                        <span className="quiz-letter">{"ABCD"[j]}</span>
+                        <span className="quiz-review-option-text">
+                          {option}
+                        </span>
+                        {j === q.correct && (
+                          <span className="quiz-tag">
+                            <i className="fas fa-check" aria-hidden="true" />{" "}
+                            {j === q.selected
+                              ? "Your answer"
+                              : "Correct answer"}
+                          </span>
+                        )}
+                        {j === q.selected && j !== q.correct && (
+                          <span className="quiz-tag">
+                            <i className="fas fa-xmark" aria-hidden="true" />{" "}
+                            Your answer
+                          </span>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {q.explanation && (
+                  <div className="quiz-explanation">
+                    <p className="quiz-explanation-label">
+                      <i className="fas fa-lightbulb" aria-hidden="true" />{" "}
+                      Explanation
+                    </p>
+                    <p>{q.explanation}</p>
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       ) : (
-        <form onSubmit={submit}>
-          <p className="quiz-progress" aria-live="polite">
-            {answers.filter((a) => a !== null).length} of 5 answered
-          </p>
-          {quiz.questions.map((q, i) => (
-            <fieldset className="quiz-question" key={i} disabled={pending}>
+        <form onSubmit={submit} ref={formRef} className="quiz-form">
+          <div className="quiz-stepper">
+            <p className="quiz-progress" aria-live="polite">
+              {step < total
+                ? `Question ${step + 1} of ${total}`
+                : "Almost done"}
+              <span>
+                {" "}
+                · {answeredCount} of {total} answered
+              </span>
+            </p>
+            <ol className="quiz-dots" aria-label="Questions">
+              {quiz.questions.map((_, i) => (
+                <li key={i}>
+                  <button
+                    type="button"
+                    className={`quiz-dot${i === step ? " is-current" : ""}${answers[i] !== null ? " is-answered" : ""}`}
+                    aria-label={`Question ${i + 1}${answers[i] !== null ? ", answered" : ""}`}
+                    aria-current={i === step ? "step" : undefined}
+                    onClick={() => goTo(i)}
+                    disabled={pending}
+                  >
+                    {i + 1}
+                  </button>
+                </li>
+              ))}
+              <li>
+                <button
+                  type="button"
+                  className={`quiz-dot quiz-dot-finish${step === total ? " is-current" : ""}`}
+                  aria-label="Your details and submit"
+                  aria-current={step === total ? "step" : undefined}
+                  onClick={() => goTo(total)}
+                  disabled={pending}
+                >
+                  <i className="fas fa-flag-checkered" aria-hidden="true" />
+                </button>
+              </li>
+            </ol>
+          </div>
+          {step < total && (
+            <fieldset
+              className="quiz-question quiz-step"
+              key={step}
+              disabled={pending}
+            >
               <legend>
-                {i + 1}. {q.text}
+                {step + 1}. {quiz.questions[step].text}
               </legend>
-              {q.options.map((option, j) => (
+              {quiz.questions[step].options.map((option, j) => (
                 <label
-                  className={`quiz-option ${answers[i] === j ? "is-selected" : ""}`}
+                  className={`quiz-option ${answers[step] === j ? "is-selected" : ""}`}
                   key={j}
                 >
                   <input
                     type="radio"
-                    name={`question-${i}`}
-                    checked={answers[i] === j}
+                    name={`question-${step}`}
+                    checked={answers[step] === j}
                     onChange={() =>
                       setAnswers((prev) =>
-                        prev.map((a, k) => (k === i ? j : a)),
+                        prev.map((a, k) => (k === step ? j : a)),
                       )
                     }
                   />
-                  <span>
-                    <b>{"ABCD"[j]}.</b> {option}
+                  <span className="quiz-letter" aria-hidden="true">
+                    {"ABCD"[j]}
                   </span>
+                  <span className="quiz-option-text">{option}</span>
                 </label>
               ))}
-              {answers[i] !== null && (
+              {answers[step] !== null && (
                 <button
                   className="quiz-clear"
                   type="button"
                   onClick={() =>
                     setAnswers((prev) =>
-                      prev.map((a, k) => (k === i ? null : a)),
+                      prev.map((a, k) => (k === step ? null : a)),
                     )
                   }
                 >
                   Clear answer
                 </button>
               )}
+              <div className="quiz-nav">
+                <button
+                  type="button"
+                  className="quiz-button quiz-secondary"
+                  onClick={() => goTo(step - 1)}
+                  disabled={step === 0}
+                >
+                  ← Previous
+                </button>
+                <button
+                  type="button"
+                  className="quiz-button"
+                  onClick={() => goTo(step + 1)}
+                >
+                  {answers[step] === null
+                    ? "Skip →"
+                    : step === total - 1
+                      ? "Finish →"
+                      : "Next →"}
+                </button>
+              </div>
             </fieldset>
-          ))}
-          <fieldset className="quiz-details" disabled={pending}>
-            <legend>Your details</legend>
-            <p className="quiz-details-note">
-              We send the answer key and new quizzes to the number you give us.
-            </p>
-            <label className="quiz-field">
-              <span>Full name</span>
-              <input
-                type="text"
-                name="name"
-                autoComplete="name"
-                required
-                maxLength={160}
-                value={contact.name}
-                onChange={(e) =>
-                  setContact((prev) => ({ ...prev, name: e.target.value }))
-                }
-              />
-            </label>
-            <label className="quiz-field">
-              <span>Mobile number</span>
-              <input
-                type="tel"
-                name="phone"
-                autoComplete="tel"
-                inputMode="tel"
-                required
-                maxLength={20}
-                value={contact.phone}
-                onChange={(e) =>
-                  setContact((prev) => ({ ...prev, phone: e.target.value }))
-                }
-              />
-            </label>
-            <label className="quiz-field">
-              <span>
-                Email <i>(optional)</i>
-              </span>
-              <input
-                type="email"
-                name="email"
-                autoComplete="email"
-                maxLength={200}
-                value={contact.email}
-                onChange={(e) =>
-                  setContact((prev) => ({ ...prev, email: e.target.value }))
-                }
-              />
-            </label>
-            {/* Honeypot: hidden from people, irresistible to bots. */}
-            <label className="quiz-honeypot" aria-hidden="true">
-              Leave this empty
-              <input
-                type="text"
-                // A name and label browsers can't map to any autofill field;
-                // "website" got auto-filled by Chrome and blocked real people.
-                name="hp_q7x"
-                id="hp_q7x"
-                tabIndex={-1}
-                autoComplete="new-password"
-                data-lpignore="true"
-                data-1p-ignore
-                value={website}
-                onChange={(e) => setWebsite(e.target.value)}
-              />
-            </label>
-          </fieldset>
-          {error && <p role="alert">{error}</p>}
-          <button className="quiz-button" disabled={pending}>
-            {pending ? "Checking answers…" : "Submit & view answers"}
-          </button>
+          )}
+          {step === total && (
+            <div className="quiz-step">
+              <fieldset className="quiz-details" disabled={pending}>
+                <legend>Your details</legend>
+                <p className="quiz-details-note">
+                  We send the answer key and new quizzes to the number you give
+                  us.
+                </p>
+                <label className="quiz-field">
+                  <span>Full name</span>
+                  <input
+                    type="text"
+                    name="name"
+                    autoComplete="name"
+                    required
+                    maxLength={160}
+                    value={contact.name}
+                    onChange={(e) =>
+                      setContact((prev) => ({ ...prev, name: e.target.value }))
+                    }
+                  />
+                </label>
+                <label className="quiz-field">
+                  <span>Mobile number</span>
+                  <input
+                    type="tel"
+                    name="phone"
+                    autoComplete="tel"
+                    inputMode="tel"
+                    required
+                    maxLength={20}
+                    value={contact.phone}
+                    onChange={(e) =>
+                      setContact((prev) => ({ ...prev, phone: e.target.value }))
+                    }
+                  />
+                </label>
+                <label className="quiz-field">
+                  <span>
+                    Email <i>(optional)</i>
+                  </span>
+                  <input
+                    type="email"
+                    name="email"
+                    autoComplete="email"
+                    maxLength={200}
+                    value={contact.email}
+                    onChange={(e) =>
+                      setContact((prev) => ({ ...prev, email: e.target.value }))
+                    }
+                  />
+                </label>
+                {/* Honeypot: hidden from people, irresistible to bots. */}
+                <label className="quiz-honeypot" aria-hidden="true">
+                  Leave this empty
+                  <input
+                    type="text"
+                    // A name and label browsers can't map to any autofill field;
+                    // "website" got auto-filled by Chrome and blocked real people.
+                    name="hp_q7x"
+                    id="hp_q7x"
+                    tabIndex={-1}
+                    autoComplete="new-password"
+                    data-lpignore="true"
+                    data-1p-ignore
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                  />
+                </label>
+              </fieldset>
+              {error && <p role="alert">{error}</p>}
+              <div className="quiz-nav">
+                <button
+                  type="button"
+                  className="quiz-button quiz-secondary"
+                  onClick={() => goTo(total - 1)}
+                  disabled={pending}
+                >
+                  ← Back to questions
+                </button>
+                <button className="quiz-button" disabled={pending}>
+                  {pending ? "Checking answers…" : "Submit & view answers"}
+                </button>
+              </div>
+            </div>
+          )}
         </form>
       )}
     </div>

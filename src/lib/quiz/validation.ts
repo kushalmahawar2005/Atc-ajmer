@@ -50,9 +50,8 @@ export function grade(questions: Question[], answers: unknown) {
   if (
     !Array.isArray(answers) ||
     answers.length !== 5 ||
-    !answers.every(
-      (a) => a === null || (Number.isInteger(a) && a >= 0 && a < 4),
-    )
+    // Every question must be answered; skipping is no longer allowed.
+    !answers.every((a) => Number.isInteger(a) && a >= 0 && a < 4)
   )
     throw new Error("Choose valid answers for all five questions.");
   const correct = questions.filter((q, i) => q.correct === answers[i]).length;
@@ -86,10 +85,15 @@ export function validateContact(value: unknown): Contact | null {
 
   const phone = typeof raw.phone === "string" ? raw.phone.trim() : "";
   const digits = phone.replace(/\D/g, "");
-  if (digits.length < 10 || digits.length > 15 || phone.length > 20) return null;
+  if (digits.length < 10 || digits.length > 15 || phone.length > 20)
+    return null;
 
   const email = typeof raw.email === "string" ? raw.email.trim() : "";
-  if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))) return null;
+  if (
+    email &&
+    (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email))
+  )
+    return null;
 
   return { name, phone, email: email || null };
 }

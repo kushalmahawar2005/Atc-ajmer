@@ -33,6 +33,13 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
   const formRef = useRef<HTMLFormElement>(null);
   const total = quiz.questions.length;
   const answeredCount = answers.filter((a) => a !== null).length;
+  // Every question must be answered before the quiz can be submitted.
+  const allAnswered = answeredCount === total;
+  const firstUnanswered = answers.findIndex((a, i) => i < total && a === null);
+  // From the last question, go to the details step only once everything is
+  // answered; otherwise jump back to the first question still open.
+  const nextStep =
+    step < total - 1 ? step + 1 : allAnswered ? total : firstUnanswered;
 
   function goTo(next: number) {
     setStep(Math.max(0, Math.min(total, next)));
@@ -48,7 +55,12 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
     e.preventDefault();
     // Enter on a question screen moves on; only the details screen submits.
     if (step < total) {
-      goTo(step + 1);
+      if (answers[step] !== null) goTo(nextStep);
+      return;
+    }
+    if (!allAnswered) {
+      setError("Please answer all five questions before submitting.");
+      goTo(firstUnanswered);
       return;
     }
     setPending(true);
@@ -99,8 +111,8 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
       </p>
       <h2>{quiz.title}</h2>
       <p>
-        One mark per correct answer. No negative marking. You can skip
-        questions; answers and explanations appear after submission.
+        One mark per correct answer. No negative marking. Answer all five
+        questions to submit; answers and explanations appear after submission.
       </p>
       {result ? (
         <div
@@ -127,9 +139,8 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
               <p className="quiz-score-kicker">Your score</p>
               <h3>{scoreMessage(result.correct, total)}</h3>
               <p>
-                You got {result.correct} of {total} right
-                {result.skipped > 0 && `, skipped ${result.skipped}`}. Review
-                the answers and explanations below.
+                You got {result.correct} of {total} right. Review the answers
+                and explanations below.
               </p>
             </div>
           </div>
@@ -141,10 +152,6 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
             <span className="is-incorrect">
               <i className="fas fa-circle-xmark" aria-hidden="true" />
               <b>{result.incorrect}</b> Incorrect
-            </span>
-            <span className="is-skipped">
-              <i className="fas fa-circle-minus" aria-hidden="true" />
-              <b>{result.skipped}</b> Skipped
             </span>
             <span className="is-accuracy">
               <i className="fas fa-bullseye" aria-hidden="true" />
@@ -274,7 +281,8 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
                   aria-label="Your details and submit"
                   aria-current={step === total ? "step" : undefined}
                   onClick={() => goTo(total)}
-                  disabled={pending}
+                  disabled={pending || !allAnswered}
+                  title={allAnswered ? undefined : "Answer all questions first"}
                 >
                   <i className="fas fa-flag-checkered" aria-hidden="true" />
                 </button>
@@ -336,15 +344,19 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
                 <button
                   type="button"
                   className="quiz-button"
-                  onClick={() => goTo(step + 1)}
+                  onClick={() => goTo(nextStep)}
+                  disabled={answers[step] === null}
                 >
-                  {answers[step] === null
-                    ? "Skip →"
+                  {nextStep === total
+                    ? "Finish →"
                     : step === total - 1
-                      ? "Finish →"
+                      ? "Next unanswered →"
                       : "Next →"}
                 </button>
               </div>
+              {answers[step] === null && (
+                <p className="quiz-hint">Choose an answer to continue.</p>
+              )}
             </fieldset>
           )}
           {step === total && (
@@ -427,7 +439,10 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
                 >
                   ← Back to questions
                 </button>
-                <button className="quiz-button" disabled={pending}>
+                <button
+                  className="quiz-button"
+                  disabled={pending || !allAnswered}
+                >
                   {pending ? "Checking answers…" : "Submit & view answers"}
                 </button>
               </div>

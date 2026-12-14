@@ -50,10 +50,12 @@ export function grade(questions: Question[], answers: unknown) {
   if (
     !Array.isArray(answers) ||
     answers.length !== 5 ||
-    // Every question must be answered; skipping is no longer allowed.
-    !answers.every((a) => Number.isInteger(a) && a >= 0 && a < 4)
+    // null marks a skipped question.
+    !answers.every(
+      (a) => a === null || (Number.isInteger(a) && a >= 0 && a < 4),
+    )
   )
-    throw new Error("Choose valid answers for all five questions.");
+    throw new Error("Invalid answers. Please try again.");
   const correct = questions.filter((q, i) => q.correct === answers[i]).length;
   const attempted = answers.filter((a) => a !== null).length;
   return {

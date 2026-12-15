@@ -228,9 +228,141 @@
   font-size: 15px;
 }
 .quiz-details-note {
-  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 14px;
+}
+.quiz-details-note p {
+  margin: 0;
   font-size: 13.5px;
+  line-height: 1.5;
   color: var(--text-muted);
+}
+.quiz-app-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 16px;
+  border: 1px solid #ffd84d;
+  border-radius: var(--radius-sm, 8px);
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.quiz-app-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.quiz-app-btn .installAction-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Install App + quiz alerts, shown on the details step and under the score */
+.quiz-app-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.quiz-app-actions:empty {
+  display: none;
+}
+.quiz-alerts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--primary-light);
+  color: var(--primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.quiz-alerts-btn:hover:not(:disabled) {
+  background: #d7eef4;
+  transform: translateY(-1px);
+}
+.quiz-alerts-btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.quiz-alerts-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #e8f7ee;
+  color: #17723f;
+  font-size: 13px;
+  font-weight: 700;
+}
+.quiz-alerts-on button {
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.quiz-alerts-blocked {
+  max-width: 280px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+.quiz-result-alerts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 18px 0 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--primary-light);
+}
+.quiz-result-alerts p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+}
+/* Installed app on a browser without push: nothing left to offer. */
+.quiz-result-alerts:has(.quiz-app-actions:empty) {
+  display: none;
+}
+@media (max-width: 600px) {
+  .quiz-details-note,
+  .quiz-result-alerts {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .quiz-app-actions {
+    justify-content: stretch;
+  }
+  .quiz-app-btn,
+  .quiz-alerts-btn {
+    flex: 1;
+    justify-content: center;
+  }
 }
 .quiz-field {
   display: block;

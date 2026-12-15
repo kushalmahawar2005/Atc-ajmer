@@ -1762,11 +1762,6 @@ a.home-contact-row:hover { color: var(--primary); }
     .home-page .tst-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.home-quiz-card { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 28px; margin-bottom: 28px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
-.home-quiz-card h2 { font-size: 24px; line-height: 1.35; margin-bottom: 10px; color: var(--navy); }
-.home-quiz-card p { color: var(--text-muted); max-width: 650px; }
-.home-quiz-card .enroll-cta-btn { flex-shrink: 0; }
-@media (max-width: 768px) { .home-quiz-card { flex-direction: column; align-items: stretch; padding: 20px; } .home-quiz-card h2 { font-size: 21px; } }
 
 /* Install App banner, sits under the admissions banner */
 .install-banner {

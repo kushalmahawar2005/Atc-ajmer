@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/db";
 import { dailyQuizzes, quizAttempts } from "@/db/schema";
 import { indiaDate } from "@/lib/quiz/validation";
+import { countSubscribers, ensurePush } from "@/lib/push/server";
 import "@/styles/quiz.css";
 
 export const metadata: Metadata = { title: "Daily Quiz" };
@@ -23,12 +24,14 @@ export default async function Page() {
   const session = await requireAdmin();
   const today = indiaDate();
 
-  const [rows, attempts] = await Promise.all([
+  await ensurePush();
+  const [rows, attempts, subscribers] = await Promise.all([
     db.select().from(dailyQuizzes).orderBy(desc(dailyQuizzes.quizDate)),
     db
       .select({ quizId: quizAttempts.quizId, n: sql<number>`count(*)::int` })
       .from(quizAttempts)
       .groupBy(quizAttempts.quizId),
+    countSubscribers(),
   ]);
   const attemptsBy = new Map(attempts.map((row) => [row.quizId, row.n]));
 
@@ -56,6 +59,7 @@ export default async function Page() {
     { label: "Scheduled ahead", value: String(scheduled), tone: "neutral", icon: "fas fa-calendar-check" },
     { label: "Drafts", value: String(drafts), tone: "neutral", icon: "fas fa-pen" },
     { label: "Total attempts", value: String(attempts.reduce((sum, row) => sum + row.n, 0)), tone: "neutral", icon: "fas fa-user-check" },
+    { label: "Devices with alerts on", value: String(subscribers), tone: "neutral", icon: "fas fa-bell" },
   ];
 
   return (

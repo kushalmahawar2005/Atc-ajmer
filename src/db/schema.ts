@@ -200,7 +200,20 @@ export const dailyQuizzes = pgTable('daily_quizzes', {
   title: varchar('title', { length: 200 }).notNull(),
   questions: jsonb('questions').$type<import('../lib/quiz/validation').Question[]>().notNull(),
   published: boolean('published').default(false).notNull(),
+  /** When the "new quiz" push alert went out; null until it has been sent. */
+  notifiedAt: timestamp('notified_at', { withTimezone: true }),
+  /** How many devices accepted that alert. */
+  notifiedCount: integer('notified_count'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Browsers and installed apps that asked for a push alert when a new quiz goes live. */
+export const pushSubscriptions = pgTable('push_subscriptions', {
+  id: serial('id').primaryKey(),
+  endpoint: text('endpoint').notNull().unique(),
+  p256dh: varchar('p256dh', { length: 200 }).notNull(),
+  auth: varchar('auth', { length: 100 }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
 /**

@@ -8,7 +8,7 @@
  *    no admin response is ever written to a cache
  *  - everything else (API): straight to the network, never cached
  */
-const VERSION = "atc-v3";
+const VERSION = "atc-v4";
 const PAGES = `${VERSION}-pages`;
 const ASSETS = `${VERSION}-assets`;
 const OFFLINE_URL = "/offline";
@@ -79,4 +79,37 @@ self.addEventListener("fetch", (event) => {
       }),
     );
   }
+});
+
+// "New quiz is live" alerts sent by lib/push/server.ts.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  const title = data.title || "ATC Daily Quiz";
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: data.body || "A new quiz is up. Five questions, a few minutes.",
+      icon: "/icons/icon-192.png",
+      tag: data.tag || "atc",
+      renotify: true,
+      data: { url: data.url || "/daily-quiz" },
+    }),
+  );
+});
+
+// Tapping the alert focuses an open ATC window, or opens one, on the quiz.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/daily-quiz", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((client) => new URL(client.url).origin === self.location.origin);
+      if (open) return open.navigate(target).then((client) => (client || open).focus());
+      return self.clients.openWindow(target);
+    }),
+  );
 });

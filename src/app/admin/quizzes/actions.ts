@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { dailyQuizzes } from "@/db/schema";
 import { requireAdmin } from "@/lib/admin/auth";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { ensurePush, notifyTodaysQuiz } from "@/lib/push/server";
 import { validDate, validateQuestions } from "@/lib/quiz/validation";
 export async function saveQuiz(
   _: { error?: string; success?: string },
@@ -34,6 +36,7 @@ export async function saveQuiz(
         "Could not save: check the date and title, and that every question has four different options, a correct answer (green) and an explanation.",
     };
   try {
+    await ensurePush();
     const data = {
       title,
       quizDate,
@@ -61,9 +64,12 @@ export async function saveQuiz(
   revalidatePath("/admin/quizzes");
   revalidatePath("/daily-quiz");
   revalidatePath("/");
+  // A quiz published for today is announced right away; one scheduled ahead
+  // goes out on the morning of its date (see notifyTodaysQuiz).
+  after(() => notifyTodaysQuiz({ force: true }));
   return {
     success:
-      "Quiz saved. Published quizzes become available on their date in India.",
+      "Quiz saved. Published quizzes become available on their date in India, and students with alerts on get a notification that morning.",
   };
 }
 

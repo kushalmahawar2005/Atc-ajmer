@@ -21,7 +21,7 @@ const nextConfig: NextConfig = {
     // Admin uploads (PDFs up to 40 MB) pass through proxy.ts, which buffers bodies.
     proxyClientMaxBodySize: "45mb",
   },
-  serverExternalPackages: ["pg", "pdfkit"],
+  serverExternalPackages: ["pg", "pdfkit", "web-push"],
   async redirects() {
     return [
       { source: "/content/monthly-magazine", destination: "/content", permanent: true },

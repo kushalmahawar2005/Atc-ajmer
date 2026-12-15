@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import QuizAppActions from "./QuizAppActions";
 import type { grade, PublicQuestion } from "@/lib/quiz/validation";
 type Quiz = {
   id: number;
@@ -176,6 +177,13 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
               <i className="fas fa-rotate-right" aria-hidden="true" /> Practise
               again
             </button>
+          </div>
+          <div className="quiz-result-alerts">
+            <p>
+              <b>Never miss a quiz.</b> Get a notification on your phone each
+              day the new quiz goes live.
+            </p>
+            <QuizAppActions />
           </div>
           <h3 className="quiz-review-title">Answer review</h3>
           {result.questions.map((q, i) => {
@@ -359,10 +367,14 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
             <div className="quiz-step">
               <fieldset className="quiz-details" disabled={pending}>
                 <legend>Your details</legend>
-                <p className="quiz-details-note">
-                  We send the answer key and new quizzes to the number you give
-                  us.
-                </p>
+                <div className="quiz-details-note">
+                  <p>
+                    A few minutes a day keeps your current affairs sharp. Get
+                    the ATC app and turn on alerts to hear the moment a new
+                    quiz is up.
+                  </p>
+                  <QuizAppActions />
+                </div>
                 <label className="quiz-field">
                   <span>Full name</span>
                   <input

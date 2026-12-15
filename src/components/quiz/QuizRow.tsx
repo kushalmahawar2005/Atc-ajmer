@@ -6,7 +6,15 @@ import { deleteQuiz } from "@/app/admin/quizzes/actions";
 import type { Question } from "@/lib/quiz/validation";
 import QuizEditor from "./QuizEditor";
 
-type Quiz = { id: number; title: string; quizDate: string; published: boolean; questions: Question[] };
+type Quiz = {
+  id: number;
+  title: string;
+  quizDate: string;
+  published: boolean;
+  questions: Question[];
+  notifiedAt: Date | null;
+  notifiedCount: number | null;
+};
 
 function prettyDate(date: string) {
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-IN", {
@@ -41,6 +49,14 @@ export default function QuizRow({ quiz, today, attempts }: { quiz: Quiz; today: 
           <div className="qz-row-title">{quiz.title}</div>
           <div className="adm-muted">
             {prettyDate(quiz.quizDate)} · {attempts} {attempts === 1 ? "attempt" : "attempts"}
+            {quiz.notifiedAt && (
+              <>
+                {" "}
+                · <i className="fas fa-bell" aria-hidden="true" /> Alert sent
+                {quiz.notifiedCount !== null &&
+                  ` to ${quiz.notifiedCount} ${quiz.notifiedCount === 1 ? "device" : "devices"}`}
+              </>
+            )}
           </div>
         </div>
         <span className={`adm-badge ${status.cls}`}>{status.label}</span>

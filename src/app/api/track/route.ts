@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { db } from "@/db";
 import { pageViews } from "@/db/schema";
 import { ensureContent } from "@/lib/content/bootstrap";
+import { notifyTodaysQuiz } from "@/lib/push/server";
 
 const VISITOR_COOKIE = "atc_vid";
 const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|lighthouse|headless|curl|wget|python|monitor/i;
@@ -31,6 +32,11 @@ export async function POST(request: NextRequest) {
       /* ignore malformed referrers */
     }
   }
+
+  // Page views double as the clock for quizzes scheduled ahead: the first
+  // visit after 7 AM on a quiz's date sends its alert. Cheap when there is
+  // nothing to send (one query per process every two minutes at most).
+  after(() => notifyTodaysQuiz());
 
   const existing = request.cookies.get(VISITOR_COOKIE)?.value;
   const visitorId = existing && /^[\w-]{8,64}$/.test(existing) ? existing : randomUUID();

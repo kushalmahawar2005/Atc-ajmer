@@ -2,25 +2,64 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { saveQuiz } from "@/app/admin/quizzes/actions";
-import type { Question } from "@/lib/quiz/validation";
+import type { Exam, Question, Translation } from "@/lib/quiz/validation";
 
 const LETTERS = "ABCD";
 
-type Draft = { text: string; options: string[]; correct: number; explanation: string };
+type Lang = "en" | "hi";
+type Draft = { text: string; options: string[]; correct: number; explanation: string; hi: Translation };
+
+function emptyBlock(): Translation {
+  return { text: "", options: ["", "", "", ""], explanation: "" };
+}
 
 function emptyQuestion(): Draft {
-  return { text: "", options: ["", "", "", ""], correct: -1, explanation: "" };
+  return { ...emptyBlock(), correct: -1, hi: emptyBlock() };
 }
+
+function toDraft(q: Question): Draft {
+  return {
+    ...q,
+    options: [...q.options],
+    hi: q.hi ? { ...q.hi, options: [...q.hi.options] } : emptyBlock(),
+  };
+}
+
+/** The English or Hindi text of a question. */
+function blockOf(q: Draft, lang: Lang): Translation {
+  return lang === "hi" ? q.hi : q;
+}
+
+function blockReady(b: Translation) {
+  return Boolean(b.text.trim() && b.options.every((o) => o.trim()) && b.explanation.trim());
+}
+
+const COPY = {
+  en: {
+    question: "Type the question…",
+    option: "Option",
+    explanation: "Explanation shown after the student submits…",
+    prefix: "",
+  },
+  hi: {
+    question: "प्रश्न हिंदी में लिखें…",
+    option: "विकल्प",
+    explanation: "हिंदी में व्याख्या (सबमिट के बाद दिखेगी)…",
+    prefix: "hi",
+  },
+};
 
 /**
  * Five question cards. The correct answer is picked by clicking the option's
  * letter, which turns that option green, so it is hard to save the wrong key.
  */
 export default function QuizEditor({
+  exam,
   quiz,
   defaultDate,
   onSaved,
 }: {
+  exam: Exam;
   quiz?: { id: number; title: string; quizDate: string; published: boolean; questions: Question[] };
   defaultDate?: string;
   onSaved?: () => void;
@@ -28,8 +67,12 @@ export default function QuizEditor({
   const [state, action, pending] = useActionState(saveQuiz, {});
   const [problem, setProblem] = useState<{ index: number; message: string } | null>(null);
   const [questions, setQuestions] = useState<Draft[]>(
-    () => quiz?.questions.map((q) => ({ ...q, options: [...q.options] })) ?? Array.from({ length: 5 }, emptyQuestion),
+    () => quiz?.questions.map(toDraft) ?? Array.from({ length: 5 }, emptyQuestion),
   );
+  // RAS quizzes are written twice: the switch shows one language at a time.
+  const bilingual = exam === "ras";
+  const langs: Lang[] = bilingual ? ["en", "hi"] : ["en"];
+  const [lang, setLang] = useState<Lang>("en");
 
   useEffect(() => {
     if (state.success && onSaved) {
@@ -43,24 +86,42 @@ export default function QuizEditor({
     setProblem(null);
   };
 
+  const updateBlock = (i: number, l: Lang, patch: Partial<Translation>) => {
+    setQuestions((list) =>
+      list.map((q, index) =>
+        index !== i ? q : l === "hi" ? { ...q, hi: { ...q.hi, ...patch } } : { ...q, ...patch },
+      ),
+    );
+    setProblem(null);
+  };
+
   /** First thing stopping a save, in plain words, so the admin knows where to look. */
-  function findProblem(): { index: number; message: string } | null {
-    for (const [i, q] of questions.entries()) {
-      const n = `Q${i + 1}`;
-      if (!q.text.trim()) return { index: i, message: `${n}: question is empty.` };
-      const blank = q.options.findIndex((o) => !o.trim());
-      if (blank >= 0) return { index: i, message: `${n}: option ${LETTERS[blank]} is empty.` };
-      const lower = q.options.map((o) => o.trim().toLowerCase());
-      if (new Set(lower).size < 4) return { index: i, message: `${n}: two options are the same. All four must be different.` };
-      if (q.correct < 0) return { index: i, message: `${n}: correct answer not chosen. Click the A / B / C / D circle of the right option.` };
-      if (!q.explanation.trim()) return { index: i, message: `${n}: explanation is empty.` };
+  function findProblem(): { index: number; lang: Lang; message: string } | null {
+    for (const l of langs) {
+      const where = bilingual ? (l === "hi" ? " (Hindi)" : " (English)") : "";
+      for (const [i, q] of questions.entries()) {
+        const n = `Q${i + 1}${where}`;
+        const b = blockOf(q, l);
+        if (!b.text.trim()) return { index: i, lang: l, message: `${n}: question is empty.` };
+        const blank = b.options.findIndex((o) => !o.trim());
+        if (blank >= 0) return { index: i, lang: l, message: `${n}: option ${LETTERS[blank]} is empty.` };
+        const lower = b.options.map((o) => o.trim().toLowerCase());
+        if (new Set(lower).size < 4)
+          return { index: i, lang: l, message: `${n}: two options are the same. All four must be different.` };
+        if (q.correct < 0)
+          return {
+            index: i,
+            lang: l,
+            message: `${n}: correct answer not chosen. Click the A / B / C / D circle of the right option.`,
+          };
+        if (!b.explanation.trim()) return { index: i, lang: l, message: `${n}: explanation is empty.` };
+      }
     }
     return null;
   }
 
-  const complete = questions.filter(
-    (q) => q.text.trim() && q.options.every((o) => o.trim()) && q.correct >= 0 && q.explanation.trim(),
-  ).length;
+  const readyIn = (l: Lang) => questions.filter((q) => q.correct >= 0 && blockReady(blockOf(q, l))).length;
+  const complete = questions.filter((q) => q.correct >= 0 && langs.every((l) => blockReady(blockOf(q, l)))).length;
 
   return (
     <form
@@ -71,13 +132,16 @@ export default function QuizEditor({
         setProblem(found);
         if (found) {
           event.preventDefault();
-          event.currentTarget
-            .querySelectorAll(".qz-card")
-            [found.index]?.scrollIntoView({ behavior: "smooth", block: "center" });
+          setLang(found.lang);
+          const form = event.currentTarget;
+          requestAnimationFrame(() =>
+            form.querySelectorAll(".qz-card")[found.index]?.scrollIntoView({ behavior: "smooth", block: "center" }),
+          );
         }
       }}
     >
       <input type="hidden" name="id" value={quiz?.id ?? 0} />
+      <input type="hidden" name="exam" value={exam} />
 
       <div className="qz-meta">
         <div className="adm-field">
@@ -102,6 +166,26 @@ export default function QuizEditor({
         </div>
       </div>
 
+      {bilingual && (
+        <div className="qz-lang-switch" role="group" aria-label="Language being edited">
+          {langs.map((l) => (
+            <button
+              type="button"
+              key={l}
+              className={l === lang ? "is-active" : ""}
+              aria-pressed={l === lang}
+              onClick={() => setLang(l)}
+            >
+              {l === "hi" ? "हिंदी" : "English"}
+              <span className="qz-lang-count">{readyIn(l)}/5</span>
+            </button>
+          ))}
+          <span className="adm-muted">
+            Write each question in both languages. The correct answer is shared.
+          </span>
+        </div>
+      )}
+
       {questions.map((q, i) => (
         <section className={`qz-card${problem?.index === i ? " has-problem" : ""}`} key={i}>
           <header className="qz-card-head">
@@ -115,52 +199,57 @@ export default function QuizEditor({
             )}
           </header>
 
-          <textarea
-            className="qz-question"
-            name={`q${i}`}
-            required
-            maxLength={2000}
-            placeholder="Type the question…"
-            value={q.text}
-            onChange={(e) => update(i, { text: e.target.value })}
-          />
+          {langs.map((l) => {
+            const b = blockOf(q, l);
+            const { prefix } = COPY[l];
+            return (
+              <div className="qz-lang-block" key={l} hidden={l !== lang} lang={l}>
+                <textarea
+                  className="qz-question"
+                  name={`q${i}${prefix}`}
+                  maxLength={2000}
+                  placeholder={COPY[l].question}
+                  value={b.text}
+                  onChange={(e) => updateBlock(i, l, { text: e.target.value })}
+                />
 
-          <div className="qz-options">
-            {q.options.map((option, j) => (
-              <div className={`qz-option${q.correct === j ? " is-correct" : ""}`} key={j}>
-                <button
-                  type="button"
-                  className="qz-letter"
-                  title="Mark as correct answer"
-                  aria-pressed={q.correct === j}
-                  onClick={() => update(i, { correct: j })}
-                >
-                  {q.correct === j ? <i className="fas fa-check" aria-hidden="true" /> : LETTERS[j]}
-                </button>
-                <input
-                  name={`q${i}o${j}`}
-                  required
-                  maxLength={500}
-                  placeholder={`Option ${LETTERS[j]}`}
-                  value={option}
-                  onChange={(e) =>
-                    update(i, { options: q.options.map((o, k) => (k === j ? e.target.value : o)) })
-                  }
+                <div className="qz-options">
+                  {b.options.map((option, j) => (
+                    <div className={`qz-option${q.correct === j ? " is-correct" : ""}`} key={j}>
+                      <button
+                        type="button"
+                        className="qz-letter"
+                        title="Mark as correct answer"
+                        aria-pressed={q.correct === j}
+                        onClick={() => update(i, { correct: j })}
+                      >
+                        {q.correct === j ? <i className="fas fa-check" aria-hidden="true" /> : LETTERS[j]}
+                      </button>
+                      <input
+                        name={`q${i}${prefix}o${j}`}
+                        maxLength={500}
+                        placeholder={`${COPY[l].option} ${LETTERS[j]}`}
+                        value={option}
+                        onChange={(e) =>
+                          updateBlock(i, l, { options: b.options.map((o, k) => (k === j ? e.target.value : o)) })
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <textarea
+                  className="qz-explanation"
+                  name={`q${i}${prefix}explanation`}
+                  maxLength={4000}
+                  placeholder={COPY[l].explanation}
+                  value={b.explanation}
+                  onChange={(e) => updateBlock(i, l, { explanation: e.target.value })}
                 />
               </div>
-            ))}
-          </div>
+            );
+          })}
           <input type="hidden" name={`q${i}correct`} value={q.correct >= 0 ? q.correct : ""} />
-
-          <textarea
-            className="qz-explanation"
-            name={`q${i}explanation`}
-            required
-            maxLength={4000}
-            placeholder="Explanation shown after the student submits…"
-            value={q.explanation}
-            onChange={(e) => update(i, { explanation: e.target.value })}
-          />
         </section>
       ))}
 

@@ -74,3 +74,13 @@ test('rejects invalid submission shape and out-of-range or noninteger selections
     assert.throws(() => grade(questions(), answers), /valid answers/);
   }
 });
+
+test('RAS quizzes need every question in Hindi as well; UPSC ones do not', () => {
+  const hi = { text: 'अभ्यास प्रश्न', options: ['जयपुर', 'अजमेर', 'जोधपुर', 'उदयपुर'], explanation: 'सही उत्तर की व्याख्या।' };
+  assert.equal(validateQuestions(questions(), 'upsc'), true);
+  assert.equal(validateQuestions(questions(), 'ras'), false);
+  const bilingual = questions().map((q) => ({ ...q, hi }));
+  assert.equal(validateQuestions(bilingual, 'ras'), true);
+  const missingOption = bilingual.map((q, i) => (i === 2 ? { ...q, hi: { ...hi, options: ['जयपुर', '', 'जोधपुर', 'उदयपुर'] } } : q));
+  assert.equal(validateQuestions(missingOption, 'ras'), false);
+});

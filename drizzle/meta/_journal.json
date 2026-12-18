@@ -57,6 +57,13 @@
       "when": 1797313602171,
       "tag": "0007_push_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797572243036,
+      "tag": "0008_quiz_exams",
+      "breakpoints": true
     }
   ]
 }

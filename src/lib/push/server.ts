@@ -31,7 +31,17 @@ export function ensurePush(): Promise<void> {
         created_at timestamptz DEFAULT now() NOT NULL
       );
       ALTER TABLE daily_quizzes ADD COLUMN IF NOT EXISTS notified_at timestamptz;
-      ALTER TABLE daily_quizzes ADD COLUMN IF NOT EXISTS notified_count integer;`,
+      ALTER TABLE daily_quizzes ADD COLUMN IF NOT EXISTS notified_count integer;
+      ALTER TABLE daily_quizzes ADD COLUMN IF NOT EXISTS exam varchar(10) DEFAULT 'upsc' NOT NULL;
+      -- One quiz per date became one per exam per date: drop the old
+      -- quiz_date-only unique constraint, whatever the database named it.
+      DO $$ DECLARE c text; BEGIN
+        FOR c IN SELECT conname FROM pg_constraint
+          WHERE conrelid = 'daily_quizzes'::regclass AND contype = 'u' AND array_length(conkey, 1) = 1
+        LOOP EXECUTE format('ALTER TABLE daily_quizzes DROP CONSTRAINT %I', c); END LOOP;
+      END $$;
+      CREATE UNIQUE INDEX IF NOT EXISTS daily_quizzes_exam_date_idx ON daily_quizzes (exam, quiz_date);
+      ALTER TABLE quiz_attempts ADD COLUMN IF NOT EXISTS exam varchar(10) DEFAULT 'upsc' NOT NULL;`,
     )
     .then(() => undefined)
     .catch((error) => {
@@ -178,7 +188,9 @@ let lastCheck = 0;
  */
 export async function notifyTodaysQuiz({ force = false } = {}) {
   const today = indiaDate();
-  if (sentFor === today) return;
+  // A save from the admin (force) re-checks even after today's alert went out,
+  // since the other exam's quiz may be published later in the day.
+  if (!force && sentFor === today) return;
   const hour = indiaHour();
   if (hour < FIRST_HOUR || hour > LAST_HOUR) return;
   if (!force && Date.now() - lastCheck < 2 * 60_000) return;
@@ -186,28 +198,35 @@ export async function notifyTodaysQuiz({ force = false } = {}) {
 
   try {
     await ensurePush();
-    const { rows } = await pool.query<{ id: number; title: string; notified_at: Date | null }>(
+    const { rows } = await pool.query<{ id: number; title: string; exam: string }>(
       `UPDATE daily_quizzes SET notified_at = now()
        WHERE quiz_date = $1 AND published AND notified_at IS NULL
-       RETURNING id, title, notified_at`,
+       RETURNING id, title, exam`,
       [today],
     );
     if (!rows.length) {
-      const done = await pool.query("SELECT 1 FROM daily_quizzes WHERE quiz_date = $1 AND notified_at IS NOT NULL", [
-        today,
-      ]);
-      if (done.rowCount) sentFor = today;
+      const pending = await pool.query(
+        "SELECT 1 FROM daily_quizzes WHERE quiz_date = $1 AND published AND notified_at IS NULL",
+        [today],
+      );
+      if (!pending.rowCount) sentFor = today;
       return;
     }
     sentFor = today;
-    const quiz = rows[0];
+    const exams = (["upsc", "ras"] as const)
+      .filter((exam) => rows.some((row) => (row.exam === "ras" ? "ras" : "upsc") === exam))
+      .map((exam) => exam.toUpperCase());
+    const only = rows.length === 1 ? rows[0] : null;
     const delivered = await sendToAll({
-      title: "Today's quiz is live",
-      body: `${quiz.title}. Five questions, a few minutes. Keep your streak going!`,
-      url: "/daily-quiz",
+      title: `Today's ${exams.join(" & ")} quiz${exams.length > 1 ? "zes are" : " is"} live`,
+      body: `${only ? `${only.title}. ` : ""}Five questions, a few minutes. Keep your streak going!`,
+      url: exams.length === 1 && exams[0] === "RAS" ? "/daily-quiz?exam=ras" : "/daily-quiz",
       tag: "daily-quiz",
     });
-    await pool.query("UPDATE daily_quizzes SET notified_count = $2 WHERE id = $1", [quiz.id, delivered]);
+    await pool.query("UPDATE daily_quizzes SET notified_count = $2 WHERE id = ANY($1::int[])", [
+      rows.map((row) => row.id),
+      delivered,
+    ]);
   } catch (error) {
     console.error("[push] could not announce today's quiz:", error);
   }

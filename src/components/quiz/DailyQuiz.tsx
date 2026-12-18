@@ -1,9 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
 import QuizAppActions from "./QuizAppActions";
-import type { grade, PublicQuestion } from "@/lib/quiz/validation";
+import { useLanguage } from "@/components/layout/LanguageProvider";
+import type { Exam, grade, PublicQuestion } from "@/lib/quiz/validation";
 type Quiz = {
   id: number;
+  exam: Exam;
   title: string;
   quizDate: string;
   version: string;
@@ -18,7 +20,23 @@ function scoreMessage(correct: number, total: number) {
   return "Keep practising, you'll improve.";
 }
 
+type Lang = "en" | "hi";
+
+/** The question in the chosen language, falling back to English. */
+function inLang<T extends { text: string; options: string[] }>(
+  q: T & { hi?: Partial<T> },
+  lang: Lang,
+): T {
+  return lang === "hi" && q.hi ? { ...q, ...q.hi } : q;
+}
+
 export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
+  // RAS quizzes come in Hindi too. Until the student picks, follow the
+  // site-wide language switch in the header.
+  const bilingual = quiz.questions.every((q) => q.hi);
+  const site = useLanguage().lang;
+  const [picked, setPicked] = useState<Lang | null>(null);
+  const lang: Lang = bilingual ? (picked ?? site) : "en";
   const [answers, setAnswers] = useState<(number | null)[]>(
     Array(5).fill(null),
   );
@@ -102,6 +120,28 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
         · 5 questions
       </p>
       <h2>{quiz.title}</h2>
+      {bilingual && (
+        <div
+          className="quiz-lang"
+          role="group"
+          aria-label="Question language"
+          data-no-translate
+        >
+          <span>Questions in</span>
+          {(["en", "hi"] as const).map((l) => (
+            <button
+              type="button"
+              key={l}
+              lang={l}
+              className={l === lang ? "is-active" : ""}
+              aria-pressed={l === lang}
+              onClick={() => setPicked(l)}
+            >
+              {l === "hi" ? "हिंदी" : "English"}
+            </button>
+          ))}
+        </div>
+      )}
       <p>
         One mark per correct answer. No negative marking. You can skip
         questions; answers and explanations appear after submission.
@@ -156,7 +196,10 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
             </span>
           </div>
           <div className="quiz-actions">
-            <a className="quiz-button" href={`/api/quiz/${quiz.id}/pdf`}>
+            <a
+              className="quiz-button"
+              href={`/api/quiz/${quiz.id}/pdf${lang === "hi" ? "?lang=hi" : ""}`}
+            >
               <i className="fas fa-file-arrow-down" aria-hidden="true" />{" "}
               Download PDF
             </a>
@@ -186,7 +229,8 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
             <QuizAppActions />
           </div>
           <h3 className="quiz-review-title">Answer review</h3>
-          {result.questions.map((q, i) => {
+          {result.questions.map((full, i) => {
+            const q = inLang(full, lang);
             const status =
               q.selected === null
                 ? "skipped"
@@ -194,7 +238,12 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
                   ? "correct"
                   : "incorrect";
             return (
-              <section className={`quiz-review is-${status}`} key={i}>
+              <section
+                className={`quiz-review is-${status}`}
+                key={i}
+                lang={lang}
+                {...(bilingual && { "data-no-translate": "" })}
+              >
                 <header>
                   <span className="quiz-review-num">Q{i + 1}</span>
                   <span className={`quiz-pill is-${status}`}>
@@ -297,14 +346,16 @@ export default function DailyQuiz({ quiz }: { quiz: Quiz }) {
               className="quiz-question quiz-step"
               key={step}
               disabled={pending}
+              lang={lang}
             >
-              <legend>
-                {step + 1}. {quiz.questions[step].text}
+              <legend {...(bilingual && { "data-no-translate": "" })}>
+                {step + 1}. {inLang(quiz.questions[step], lang).text}
               </legend>
-              {quiz.questions[step].options.map((option, j) => (
+              {inLang(quiz.questions[step], lang).options.map((option, j) => (
                 <label
                   className={`quiz-option ${answers[step] === j ? "is-selected" : ""}`}
                   key={j}
+                  {...(bilingual && { "data-no-translate": "" })}
                 >
                   <input
                     type="radio"

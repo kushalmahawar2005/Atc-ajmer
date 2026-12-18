@@ -1,11 +1,18 @@
 import PDFDocument from "pdfkit";
 import path from "node:path";
 import type { Question } from "./validation";
-export async function quizPdf(quiz: {
-  title: string;
-  quizDate: string;
-  questions: Question[];
-}) {
+export async function quizPdf(
+  quiz: { title: string; quizDate: string; exam: string; questions: Question[] },
+  lang: "en" | "hi" = "en",
+) {
+  // A RAS quiz downloaded in Hindi uses each question's Hindi version.
+  const questions = quiz.questions.map((q) =>
+    lang === "hi" && q.hi ? { ...q, ...q.hi } : q,
+  );
+  const label =
+    lang === "hi"
+      ? { questions: "5 प्रश्न", key: "उत्तर कुंजी और व्याख्या", correct: "सही उत्तर" }
+      : { questions: "5 questions", key: "Answer key & explanations", correct: "Correct answer" };
   const fontPath = path.join(
     process.cwd(),
     "public/fonts/NotoSansDevanagari.ttf",
@@ -40,21 +47,23 @@ export async function quizPdf(quiz: {
   };
   drawWatermark();
   doc.on("pageAdded", drawWatermark);
-  doc.fontSize(11).fillColor("#00374c").text("ATC AJMER • DAILY QUIZ");
+  doc.fontSize(11).fillColor("#00374c").text(`ATC AJMER • ${quiz.exam.toUpperCase()} DAILY QUIZ`);
   doc.moveDown().fontSize(20).text(quiz.title);
   doc
     .moveDown(0.4)
     .fontSize(11)
     .fillColor("#475569")
     .text(
-      `${quiz.quizDate} | 5 questions | Questions, answers and explanations`,
+      lang === "hi"
+        ? `${quiz.quizDate} | ${label.questions} | प्रश्न, उत्तर और व्याख्या`
+        : `${quiz.quizDate} | ${label.questions} | Questions, answers and explanations`,
     );
   const body = (value: string) => {
     doc.fontSize(11).fillColor("#172b40").text(value, { lineGap: 4 });
     doc.moveDown(0.5);
   };
   doc.moveDown();
-  quiz.questions.forEach((q, i) => {
+  questions.forEach((q, i) => {
     // Start a question on a fresh page when the heading and first option won't fit.
     if (doc.y > doc.page.height - 190) doc.addPage();
     doc
@@ -66,14 +75,14 @@ export async function quizPdf(quiz: {
     doc.moveDown();
   });
   doc.addPage();
-  doc.fontSize(18).fillColor("#00374c").text("Answer key & explanations");
+  doc.fontSize(18).fillColor("#00374c").text(label.key);
   doc.moveDown();
-  quiz.questions.forEach((q, i) => {
+  questions.forEach((q, i) => {
     if (doc.y > doc.page.height - 170) doc.addPage();
     doc
       .fontSize(13)
       .fillColor("#00374c")
-      .text(`${i + 1}. Correct answer: ${"ABCD"[q.correct]}`);
+      .text(`${i + 1}. ${label.correct}: ${"ABCD"[q.correct]}`);
     doc.moveDown(0.4);
     body(q.options[q.correct]);
     body(q.explanation);

@@ -1,10 +1,28 @@
+/** The two quiz tracks. UPSC is English only; RAS carries Hindi too. */
+export const EXAMS = { upsc: "UPSC", ras: "RAS" } as const;
+export type Exam = keyof typeof EXAMS;
+export function parseExam(value: unknown): Exam {
+  return value === "ras" ? "ras" : "upsc";
+}
+
+/** The Hindi version of a question; the correct option index is shared. */
+export type Translation = { text: string; options: string[]; explanation: string };
 export type Question = {
   text: string;
   options: string[];
   correct: number;
   explanation: string;
+  hi?: Translation;
 };
-export type PublicQuestion = Pick<Question, "text" | "options">;
+/** What a student sees before submitting: no answers, no explanations. */
+export type PublicQuestion = {
+  text: string;
+  options: string[];
+  hi?: { text: string; options: string[] };
+};
+export function publicQuestion({ text, options, hi }: Question): PublicQuestion {
+  return hi ? { text, options, hi: { text: hi.text, options: hi.options } } : { text, options };
+}
 export function indiaDate(now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
@@ -20,29 +38,36 @@ export function validDate(value: string) {
     new Date(value).toISOString().slice(0, 10) === value
   );
 }
-export function validateQuestions(value: unknown): value is Question[] {
+function validBlock(q: unknown): q is Translation {
+  if (!q || typeof q !== "object") return false;
+  const b = q as Record<string, unknown>;
+  return (
+    typeof b.text === "string" &&
+    b.text.trim().length > 0 &&
+    b.text.length <= 2000 &&
+    Array.isArray(b.options) &&
+    b.options.length === 4 &&
+    b.options.every(
+      (o: unknown) => typeof o === "string" && o.trim().length > 0 && o.length <= 500,
+    ) &&
+    new Set(b.options.map((o: string) => o.trim())).size === 4 &&
+    typeof b.explanation === "string" &&
+    b.explanation.trim().length > 0 &&
+    b.explanation.length <= 4000
+  );
+}
+/** Five valid questions; a RAS quiz also needs every question in Hindi. */
+export function validateQuestions(value: unknown, exam: Exam = "upsc"): value is Question[] {
   return (
     Array.isArray(value) &&
     value.length === 5 &&
     value.every(
-      (q) =>
-        q &&
-        typeof q.text === "string" &&
-        q.text.trim().length > 0 &&
-        q.text.length <= 2000 &&
-        Array.isArray(q.options) &&
-        q.options.length === 4 &&
-        q.options.every(
-          (o: unknown) =>
-            typeof o === "string" && o.trim().length > 0 && o.length <= 500,
-        ) &&
-        new Set(q.options.map((o: string) => o.trim())).size === 4 &&
+      (q: Question) =>
+        validBlock(q) &&
         Number.isInteger(q.correct) &&
         q.correct >= 0 &&
         q.correct < 4 &&
-        typeof q.explanation === "string" &&
-        q.explanation.trim().length > 0 &&
-        q.explanation.length <= 4000,
+        (exam === "ras" ? validBlock(q.hi) : true),
     )
   );
 }

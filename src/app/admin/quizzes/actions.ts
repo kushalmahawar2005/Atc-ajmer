@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { ensurePush, notifyTodaysQuiz } from "@/lib/push/server";
-import { validDate, validateQuestions } from "@/lib/quiz/validation";
+import { EXAMS, parseExam, validDate, validateQuestions } from "@/lib/quiz/validation";
 export async function saveQuiz(
   _: { error?: string; success?: string },
   form: FormData,
@@ -15,29 +15,40 @@ export async function saveQuiz(
   const id = Number(form.get("id"));
   const title = String(form.get("title") ?? "").trim();
   const quizDate = String(form.get("quizDate") ?? "");
+  const exam = parseExam(form.get("exam"));
+  const field = (name: string) => String(form.get(name) ?? "").trim();
   const questions = Array.from({ length: 5 }, (_, i) => ({
-    text: String(form.get(`q${i}`) ?? "").trim(),
-    options: Array.from({ length: 4 }, (_, j) =>
-      String(form.get(`q${i}o${j}`) ?? "").trim(),
-    ),
+    text: field(`q${i}`),
+    options: Array.from({ length: 4 }, (_, j) => field(`q${i}o${j}`)),
     correct: Number(form.get(`q${i}correct`) || -1),
-    explanation: String(form.get(`q${i}explanation`) ?? "").trim(),
+    explanation: field(`q${i}explanation`),
+    // RAS quizzes carry a Hindi version; UPSC quizzes are English only.
+    ...(exam === "ras" && {
+      hi: {
+        text: field(`q${i}hi`),
+        options: Array.from({ length: 4 }, (_, j) => field(`q${i}hio${j}`)),
+        explanation: field(`q${i}hiexplanation`),
+      },
+    }),
   }));
   if (
     !validDate(quizDate) ||
     !title ||
     title.length > 200 ||
-    !validateQuestions(questions) ||
+    !validateQuestions(questions, exam) ||
     !Number.isInteger(id) ||
     id < 0
   )
     return {
       error:
-        "Could not save: check the date and title, and that every question has four different options, a correct answer (green) and an explanation.",
+        exam === "ras"
+          ? "Could not save: check the date and title, and that every question has four different options, a correct answer (green) and an explanation, in both English and Hindi."
+          : "Could not save: check the date and title, and that every question has four different options, a correct answer (green) and an explanation.",
     };
   try {
     await ensurePush();
     const data = {
+      exam,
       title,
       quizDate,
       questions,
@@ -58,7 +69,7 @@ export async function saveQuiz(
   } catch {
     return {
       error:
-        "Could not save. Check the database connection and ensure no other quiz uses this date.",
+        `Could not save. Check the database connection and ensure no other ${EXAMS[exam]} quiz uses this date.`,
     };
   }
   revalidatePath("/admin/quizzes");

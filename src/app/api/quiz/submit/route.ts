@@ -24,7 +24,7 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   try {
-    const quiz = await getQuiz(body.id);
+    const quiz = await getQuiz({ id: body.id });
     if (!quiz)
       return Response.json(
         { error: "This quiz is no longer available." },
@@ -51,6 +51,7 @@ export async function POST(request: Request) {
       try {
         await db.insert(quizAttempts).values({
           quizId: quiz.id,
+          exam: quiz.exam,
           quizDate: quiz.quizDate,
           quizTitle: quiz.title,
           name: contact.name,

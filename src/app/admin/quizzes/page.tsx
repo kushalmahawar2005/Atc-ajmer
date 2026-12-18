@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { desc, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import AdminShell from "@/components/admin/AdminShell";
 import QuizRow from "@/components/quiz/QuizRow";
 import NewQuiz from "@/components/quiz/NewQuiz";
 import { requireAdmin } from "@/lib/admin/auth";
 import { db } from "@/db";
 import { dailyQuizzes, quizAttempts } from "@/db/schema";
-import { indiaDate } from "@/lib/quiz/validation";
+import { EXAMS, indiaDate, parseExam, type Exam } from "@/lib/quiz/validation";
 import { countSubscribers, ensurePush } from "@/lib/push/server";
 import "@/styles/quiz.css";
 
@@ -20,20 +20,28 @@ function addDays(date: string, days: number) {
   return d.toISOString().slice(0, 10);
 }
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ exam?: string }> }) {
   const session = await requireAdmin();
+  const exam = parseExam((await searchParams).exam);
   const today = indiaDate();
 
   await ensurePush();
-  const [rows, attempts, subscribers] = await Promise.all([
-    db.select().from(dailyQuizzes).orderBy(desc(dailyQuizzes.quizDate)),
+  const [rows, attempts, subscribers, counts] = await Promise.all([
+    db.select().from(dailyQuizzes).where(eq(dailyQuizzes.exam, exam)).orderBy(desc(dailyQuizzes.quizDate)),
     db
       .select({ quizId: quizAttempts.quizId, n: sql<number>`count(*)::int` })
       .from(quizAttempts)
       .groupBy(quizAttempts.quizId),
     countSubscribers(),
+    db
+      .select({ exam: dailyQuizzes.exam, n: sql<number>`count(*)::int` })
+      .from(dailyQuizzes)
+      .groupBy(dailyQuizzes.exam),
   ]);
+  const countBy = new Map(counts.map((row) => [row.exam, row.n]));
+  const name = EXAMS[exam];
   const attemptsBy = new Map(attempts.map((row) => [row.quizId, row.n]));
+  const examAttempts = rows.reduce((sum, row) => sum + (attemptsBy.get(row.id) ?? 0), 0);
 
   const taken = new Set(rows.map((row) => row.quizDate));
   let nextFree = today;
@@ -47,18 +55,18 @@ export default async function Page() {
   let insight: string;
   if (todays?.published) {
     const n = attemptsBy.get(todays.id) ?? 0;
-    insight = `Today's quiz is live. ${n} ${n === 1 ? "student has" : "students have"} attempted it.`;
+    insight = `Today's ${name} quiz is live. ${n} ${n === 1 ? "student has" : "students have"} attempted it.`;
   } else if (live) {
-    insight = `No quiz published for today, so students still see the ${live.quizDate} quiz.`;
+    insight = `No ${name} quiz published for today, so students still see the ${live.quizDate} quiz.`;
   } else {
-    insight = "No quiz is live yet. Add one for today and tick Publish.";
+    insight = `No ${name} quiz is live yet. Add one for today and tick Publish.`;
   }
 
   const tiles = [
     { label: "Today", value: todays?.published ? "Live" : todays ? "Draft" : "Missing", tone: todays?.published ? "ok" : "warn", icon: "fas fa-calendar-day" },
     { label: "Scheduled ahead", value: String(scheduled), tone: "neutral", icon: "fas fa-calendar-check" },
     { label: "Drafts", value: String(drafts), tone: "neutral", icon: "fas fa-pen" },
-    { label: "Total attempts", value: String(attempts.reduce((sum, row) => sum + row.n, 0)), tone: "neutral", icon: "fas fa-user-check" },
+    { label: "Total attempts", value: String(examAttempts), tone: "neutral", icon: "fas fa-user-check" },
     { label: "Devices with alerts on", value: String(subscribers), tone: "neutral", icon: "fas fa-bell" },
   ];
 
@@ -66,12 +74,27 @@ export default async function Page() {
     <AdminShell
       session={session}
       title="Daily Quiz"
-      subtitle="Five questions a day. Students see the latest published quiz up to today."
+      subtitle="Five questions a day for each exam. UPSC is in English; RAS is in English and Hindi."
     >
+      <nav className="qz-exam-tabs" aria-label="Exam">
+        {(Object.keys(EXAMS) as Exam[]).map((key) => (
+          <a
+            key={key}
+            href={key === "upsc" ? "/admin/quizzes" : `/admin/quizzes?exam=${key}`}
+            className={`qz-exam-tab${key === exam ? " is-active" : ""}`}
+            aria-current={key === exam ? "page" : undefined}
+          >
+            {EXAMS[key]}
+            <span className="qz-exam-tab-lang">{key === "ras" ? "English + हिंदी" : "English"}</span>
+            <span className="qz-exam-tab-count">{countBy.get(key) ?? 0}</span>
+          </a>
+        ))}
+      </nav>
+
       <div className={`qz-insight ${todays?.published ? "is-ok" : "is-warn"}`}>
         <i className={todays?.published ? "fas fa-circle-check" : "fas fa-circle-exclamation"} aria-hidden="true" />
         <span>{insight}</span>
-        <a href="/daily-quiz" target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-ghost adm-btn-sm">
+        <a href={exam === "ras" ? "/daily-quiz?exam=ras" : "/daily-quiz"} target="_blank" rel="noopener noreferrer" className="adm-btn adm-btn-ghost adm-btn-sm">
           <i className="fas fa-arrow-up-right-from-square" aria-hidden="true" /> View on site
         </a>
       </div>
@@ -88,14 +111,14 @@ export default async function Page() {
         ))}
       </div>
 
-      <NewQuiz defaultDate={nextFree} />
+      <NewQuiz key={exam} exam={exam} defaultDate={nextFree} />
 
       <div className="adm-panel">
         <div className="adm-panel-head">
-          <div className="adm-panel-title">All quizzes</div>
+          <div className="adm-panel-title">All {name} quizzes</div>
         </div>
         {rows.length === 0 ? (
-          <div className="adm-empty">No quizzes yet. Click “New quiz” to add the first one.</div>
+          <div className="adm-empty">No {name} quizzes yet. Click “New {name} quiz” to add the first one.</div>
         ) : (
           <div className="qz-list">
             {rows.map((quiz) => (

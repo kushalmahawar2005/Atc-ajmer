@@ -3,11 +3,12 @@
 import { useState } from "react";
 import DeleteButton from "@/components/admin/DeleteButton";
 import { deleteQuiz } from "@/app/admin/quizzes/actions";
-import type { Question } from "@/lib/quiz/validation";
+import { parseExam, type Question } from "@/lib/quiz/validation";
 import QuizEditor from "./QuizEditor";
 
 type Quiz = {
   id: number;
+  exam: string;
   title: string;
   quizDate: string;
   published: boolean;
@@ -69,7 +70,7 @@ export default function QuizRow({ quiz, today, attempts }: { quiz: Quiz; today: 
       </div>
       {editing && (
         <div className="qz-row-editor">
-          <QuizEditor quiz={quiz} onSaved={() => setEditing(false)} />
+          <QuizEditor exam={parseExam(quiz.exam)} quiz={quiz} onSaved={() => setEditing(false)} />
         </div>
       )}
     </div>

@@ -196,7 +196,9 @@ export const studyMaterials = pgTable(
 /** One five-question quiz per Indian calendar date. Answers stay server-side. */
 export const dailyQuizzes = pgTable('daily_quizzes', {
   id: serial('id').primaryKey(),
-  quizDate: varchar('quiz_date', { length: 10 }).notNull().unique(),
+  /** 'upsc' (English) or 'ras' (English + Hindi); one quiz per exam per day. */
+  exam: varchar('exam', { length: 10 }).default('upsc').notNull(),
+  quizDate: varchar('quiz_date', { length: 10 }).notNull(),
   title: varchar('title', { length: 200 }).notNull(),
   questions: jsonb('questions').$type<import('../lib/quiz/validation').Question[]>().notNull(),
   published: boolean('published').default(false).notNull(),
@@ -205,7 +207,7 @@ export const dailyQuizzes = pgTable('daily_quizzes', {
   /** How many devices accepted that alert. */
   notifiedCount: integer('notified_count'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-});
+}, (t) => [uniqueIndex('daily_quizzes_exam_date_idx').on(t.exam, t.quizDate)]);
 
 /** Browsers and installed apps that asked for a push alert when a new quiz goes live. */
 export const pushSubscriptions = pgTable('push_subscriptions', {
@@ -225,6 +227,7 @@ export const quizAttempts = pgTable(
   {
     id: serial("id").primaryKey(),
     quizId: integer("quiz_id").notNull(),
+    exam: varchar("exam", { length: 10 }).default("upsc").notNull(),
     quizDate: varchar("quiz_date", { length: 10 }).notNull(),
     quizTitle: varchar("quiz_title", { length: 200 }).notNull(),
     name: varchar("name", { length: 160 }).notNull(),
